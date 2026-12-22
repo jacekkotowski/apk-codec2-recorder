@@ -15,7 +15,11 @@ DRED and RADE are not yet tested on a phone (2.7, 2.8). What still holds from th
 
 The voice chain keeps the 2.4 behaviour at 16 kHz: same filter corners and time constants, 40 ms frames, levels scaled with the limiter ceiling (`VoiceChain`). The ceiling for DRED is 18000, not 11000, because the DRED decoder overshoots peaks less than Codec 2 (measured on a computer, `tests/dred/chain.py`); playback raises the level twice through a look-ahead limiter. Don't change these without measuring, and write the confirmed DRED settings here after the phone test (`PLAN.md` stage 10).
 
-## Where we are (2026-11-16)
+## Where we are (2026-12-22)
+
+- **2.9 test** (`dist/Codec2Recorder-2.9-test.apk`, beside the 2.8.2 release, not run on a phone): `Denoiser` noise tracker by speech presence (part t) and a pitch voice check (v); `VoiceChain` meeting level (m: rises only on a voiced frame, MEET_RISE 0.12, hang HANG_MS 1000 after a peak, starts at 0 dB) and gate opened by a voice too. `-Ddn.mode=old` gives the 2.8 chain for tests. Measured with `tests/dred/noise.py` (PLAN.md "2.9 test"); band weighting and rejection by speech presence were measured and left out; voice activation by the voice check failed its rule and is unchanged. Waiting for: the owner's room noise (TEST tab, SAVE TEST CLIP) and listening on the phone. FlatRaster's copy of the voice code is unchanged until then.
+
+## Where we were (2026-11-16)
 
 - Current version 2.8.2 on `main` (2.8 plus the TEST tab), APK in `dist/`. Recordings are DRED (2.7); the RADE tab sends and receives RADE V1 voice messages (2.8). The self-test ran on the owner's phone on 2026-11-16 and passed (speed of DRED and RADE, modem loop through speaker and microphone). How DRED and RADE sound, recording and playback, two phones and a radio are still untested: the lists at the top of `PLAN.md`.
 - "Radio link" means sound between the phone and a radio: FreeDV data modes DATAC1, DATAC3, DATAC4 for files (`libfdv.so`), and RADE V1 for voice (`libvoice.so`). Not HamDRM.

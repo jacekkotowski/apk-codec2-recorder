@@ -17,13 +17,15 @@ public class RP {
         VoiceChain chain = new VoiceChain(Dred.FS, Double.parseDouble(System.getProperty("ceiling", "" + VoiceChain.CEILING_DRED)), Recorder.CHUNK, dn, 0.18, Integer.getInteger("treble", 1), null, Integer.getInteger("rumble", 180), Double.parseDouble(System.getProperty("lift", "6")), Double.parseDouble(System.getProperty("gate", "12")), Double.parseDouble(System.getProperty("comp", "3")));
         int manual = Integer.getInteger("manual", -100); // -100 is automatic level
         long t0 = System.nanoTime(); final int[] voiced = {0}, chunks = {0}; final double[] peak = {0};
+        final StringBuilder vaLog = System.getProperty("va.log") != null ? new StringBuilder() : null;   // one 0 or 1 per 40 ms chunk: voice heard
         try (OutputStream o = new BufferedOutputStream(new FileOutputStream(a[5])); Recorder r = new Recorder(o, q, va, chain)) {
             short[] pcm = new short[Recorder.CHUNK]; int[] fill = {0};
             Resampler rs = new Resampler(rate, Dred.FS, v -> {
                 pcm[fill[0]++] = (short) Math.max(-32767, Math.min(32767, Math.round(v)));
                 if (fill[0] == pcm.length) {
                     fill[0] = 0;
-                    if (r.chunk(pcm, manual, 5, 1)) voiced[0]++;
+                    boolean vc = r.chunk(pcm, manual, 5, 1); if (vc) voiced[0]++;
+                    if (vaLog != null) vaLog.append(vc ? '1' : '0');
                     chunks[0]++;
                     for (short x : pcm) peak[0] = Math.max(peak[0], Math.abs(x));
                     if (chainOut != null) { ByteBuffer ob = ByteBuffer.allocate(pcm.length * 2).order(ByteOrder.LITTLE_ENDIAN); for (short x : pcm) ob.putShort(x); chainOut.write(ob.array()); }
@@ -35,5 +37,6 @@ public class RP {
                     inBytes / 2.0 / rate, Dred.Index.of(new File(a[5])).seconds(), new File(a[5]).length(), chunks[0], voiced[0], peak[0], chain.ceiling, (System.nanoTime() - t0) / 1e6);
         }
         if (chainOut != null) chainOut.close();
+        if (vaLog != null) Files.write(Paths.get(System.getProperty("va.log")), vaLog.toString().getBytes());
     }
 }

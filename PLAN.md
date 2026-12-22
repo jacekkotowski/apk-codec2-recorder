@@ -1,8 +1,51 @@
 # Codec2 Recorder plan
 
-Last updated: 2026-11-17 (FlatRaster 0.17: second part of stage 6b)
+Last updated: 2026-12-22 (2.9 test: noise filter with speech presence and band weighting)
 
 ## Start here
+
+## 2.9 test: a cleaner noise filter (2026-12-22)
+
+The owner (on FlatRaster, then "We may test it first on the other app that records only voice"): "If there is noise in the room... can we make the filtering part clean the sound better before it is compressed? multi-band weighting, a globally optimal tracker, and a noise-rejection check?" Today's `Denoiser`: 257 bands of 31 Hz, noise from minimum statistics (the lowest smoothed power in about 2 s, times 2.5), decision-directed Wiener gain, floor 0.18 (0.29 above 2 kHz), close slowly. In 2.7 it gained about 0.02 STOI in pink and white noise and never hurt (stage 9 table below).
+
+Planned, each switchable for the measurement (`-Ddn.mode=`):
+
+1. **Noise tracker by speech presence** ("tracker"): each 16 ms and each band, the probability that speech is present (a fixed a-priori speech-to-noise ratio of 15 dB), and the noise learnt from the frame weighted by its absence (the MMSE noise tracker of Gerkmann and Hendriks, 2012; stagnation guard). It follows changing noise within a fraction of a second, where the minimum takes up to 2 s and is biased by a fixed factor. The measured noise sample, if any, starts it.
+2. **Bands weighted by speech importance** ("weight"): the gain's floor and its strength by band, after the speech intelligibility index's band importance: cut harder below 300 Hz and above 5 kHz, gentler in 1 to 4 kHz, where consonants carry understanding.
+3. **Noise rejection** ("reject"): the gain in each band moves between the Wiener gain and the floor by the speech probability (gain = Wiener^p x floor^(1-p)), so bands and stretches judged as noise only go down to the floor and speech keeps the Wiener gain.
+
+Then the owner: "If other people speak in the background I want them recorded. Adaptive amplification if speech detected in the background. Like in the meeting." So voices are not noise: the filter must remove only sound that is not speech (fans, hum, hiss, clatter), and a quieter, more distant voice must be raised. Added:
+
+4. **Speech check** ("voice"): a stretch counts as speech only if it has the voice's pitch harmonics: each 16 ms, the autocorrelation of the cleaned sound (from its spectrum, no extra FFT) at lags of 2.5 to 16 ms (pitch 60 to 400 Hz) against its zero lag. A fan, hiss or a slammed door has no such peak; a voice near or far has.
+5. **Meeting level** ("meeting"): when the speech check finds a voice, the gate opens and the automatic level rises towards it (faster than today's 0.04 a frame, whatever its loudness), so a quiet voice is brought up; sound that is not speech never raises the level. The fast fall on peaks, the limiter and the 36 dB most gain stay.
+
+**Rule set before measuring** (`tests/dred/noise.py`: the app's recording path with its default settings and DRED q9, 8 English files from `drowe67/radae` `wav/`, one second of background before and after; noises that are not speech: pink at 10 dB, white at 5 dB below the speech, the owner's room noise at 5 dB once recorded; clean as the control; a meeting: talker A, then talker B 15 dB quieter (far away), then A again, in a quiet room (pink 30 dB below A) and in a noisy one (pink 20 dB below A, so B only 5 dB above it); babble of 6 talkers at 5 dB, reported only, since these are voices the owner wants kept). The new chain is kept if, against today's: (a) STOI at least 0.02 higher on average over the noisy inputs, (b) no noisy input loses more than 0.01, (c) clean speech loses at most 0.005, (d) the pauses at least 3 dB quieter relative to the speech on average over the noisy inputs; and in the meeting: (e) talker B comes out at most 6 dB below A (15 dB at the microphone), (f) B's STOI (against B alone) not lower than today's by more than 0.01, A's not lower by more than 0.01, (g) the meeting's pauses not more than 3 dB louder relative to A. Each part alone is reported; a part that does not help is left out. Then the owner: "Option. Delete pauses, silences." The Recorder has that already as Voice activation (only stretches with sound are coded, with 400 ms before each); today it decides by loudness against the background. 6. **Voice activation by the voice check** ("va"): a voice heard by the pitch check also keeps the recording going, for the hold set on the page (variant "or"), or only a voice does (variant "voice"). **Rule set before measuring** (same inputs, Voice activation on with the page's sensitivity 5 and hold 1 s): (h) of the frames where a talker speaks (A and B in the meeting, the talker in the noises), at least 98% are kept, in every input; (i) of the whole time, no more is kept than today on the noisy inputs. The variant that keeps less time while meeting (h) is taken; if neither meets (h), Voice activation stays as it is. 
+
+**Result** (`tests/dred/noise.py`, 8 files; the owner's room noise not yet in, to be added when recorded). Steps on the way, measured on all 8 files: (1) the five parts cumulative: the noise parts (tracker, weighting, rejection) changed STOI by at most 0.01 and the pauses by 1 to 2 dB; the meeting level as first written (rise 0.12 a frame on any voiced frame) **lost** 0.03 to 0.10 STOI (one file): it pumped, rising on a talker's own quiet syllables. (2) Added a hang as in a radio's AGC (the owner, meanwhile: "Like in radios you have AGC but with speech detection and if there is no loud speech you adapt to the next loud"): after a peak pulls the level down it holds 1 s, and it rises only on a frame voiced now. That gave the gains below, also on clean speech (today's automatic level costs 0.08 STOI on clean speech, stage 9 table; the hang takes most of that back). (3) Rule (d) first failed (pauses 0.5 dB louder): the second before the speech was 15 to 20 dB louder than the second after it in every version, because the level control starts every recording 12 dB above where it settles. Starting the gate closed did not help and cost 0.01; starting the level at 0 dB (it rises on the first voice) passed. (4) Leaving each part out of the full chain: without the tracker clean -0.014, white -0.013 and the far talker in a noisy room 4.4 dB down instead of 2.2: kept; without the band weighting pink +0.002, white -0.007, babble +0.014 (it cuts background voices): **left out**; without the rejection pink +0.006, white +0.004: **left out**. Gate opened by loudness or a voice (0.748 pink) beat loudness alone (0.739) and a voice alone (0.736): kept. (5) A bug in one run (a comment hid the gate's closing branch, so the gate never closed) was found because today's column changed; fixed, all runs above are without it.
+
+The 2.9 chain (tracker, voice check, meeting level with hang, level starting at 0 dB, gate opened by a voice too) against today:
+
+| Input | STOI today | STOI 2.9 | Pauses today / 2.9 (dB below the speech) |
+|---|---|---|---|
+| Clean | 0.741 | 0.805 | 55 / 69 |
+| Pink 10 dB below | 0.714 | 0.750 | 18 / 28 |
+| White 5 dB below | 0.651 | 0.679 | 5 / 15 |
+| Babble of 6 talkers 5 dB below (voices, kept) | 0.634 | 0.648 | 10 / 16 |
+
+| Meeting (B 15 dB quieter than A) | A today / 2.9 | B today / 2.9 | B below A, 2.9 | Pauses below A, today / 2.9 |
+|---|---|---|---|---|
+| Quiet room | 0.746 / 0.793 | 0.737 / 0.773 | 0.4 dB | 38 / 48 |
+| Noisy room | 0.742 / 0.779 | 0.674 / 0.699 | 2.0 dB | 28 / 39 |
+| Short turn (2.5 s), quiet | 0.745 / 0.793 | 0.746 / 0.761 | 0.1 dB | 39 / 48 |
+| Short turn, noisy | 0.741 / 0.782 | 0.680 / 0.705 | 4.7 dB | 29 / 39 |
+
+By the rule: (a) +0.032 on the noisy inputs (0.02 asked), (b) none loses, (c) clean +0.064, (d) pauses 10 dB quieter (3 asked), (e) B at most 2.0 dB below A (6 allowed), (f) B and A both higher, (g) meeting pauses 10 dB quieter: **kept**. Today's automatic level already brings a far talker up over a turn of 2.5 s or more (B 0 to 1 dB below A today), so the meeting gain is in clarity and quiet pauses, not in B's level.
+
+Voice activation (6): **rule (h) failed for every variant, so it stays as it is.** Speech kept (lowest file) / time kept: white noise today 35% / 46%, loudness or voice 44% / 60%, voice only 0% / 36%; meeting in a noisy room 65% / 86%, 90% / 92%, 47% / 82%; quiet inputs 98 to 100% for all. Found on the way: **today's voice activation drops much of the speech in loud noise** (a third of a far talker in the noisy meeting); with a voice it drops less but still too much. Not to be used in noisy rooms until a better detector is measured. The test speech has few pauses, so the time a pause-free recording saves is not measured here.
+
+Not done: the owner's room noise (SAVE TEST CLIP in the TEST tab, 30 s, nobody talking); listening on the phone. The chain ran 58 times faster than real time with the coder on this computer (the voice check adds one 512-point transform each 16 ms). FlatRaster has a copy of this code (`src/pl/dyktafon`), unchanged until the phone test. **Test build 2.9-test (`dist/Codec2Recorder-2.9-test.apk`, installs beside 2.8.2): not run on a phone.**
+Not a listening test: the owner listens on the test build.
+
 
 ## FlatRaster 0.17: hold the face still (2026-11-17)
 

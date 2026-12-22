@@ -31,6 +31,8 @@ Recording settings were confirmed on the owner's phone in 2.4, for Codec 2. **DR
 
 [`dist/Codec2Recorder-2.8.2.apk`](dist/Codec2Recorder-2.8.2.apk), signed with the project key, installs over 2.6 and earlier. 2.8.2 is 2.8 with a TEST tab (self-test and test clip) added; nothing else changed. Android will ask to allow installing from this source.
 
+Test build: [`dist/Codec2Recorder-2.9-test.apk`](dist/Codec2Recorder-2.9-test.apk) ("Recorder test", installs beside the release). A cleaner noise filter that keeps other voices: noise is tracked by how likely speech is in each band, a pitch check tells a voice (near or far) from noise, and the automatic level works like a radio's AGC with speech detection: it holds for a second after loud speech, then rises to the next voice, however quiet; noise never raises it. On a computer: clearer speech in noise and on clean speech, pauses about 10 dB quieter, a far talker at about the near one's level. Not run on a phone.
+
 Old `.c2` recordings don't play in 2.7. To keep one, save it as WAV in 2.6 before upgrading: [2.6 APK](https://github.com/jacekkotowski/apk-codec2-recorder/raw/16231bd/dist/Codec2Recorder-2.6.apk).
 
 ## Using the radio link
