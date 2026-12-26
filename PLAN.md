@@ -1,6 +1,6 @@
 # Codec2 Recorder plan
 
-Last updated: 2026-12-22 (2.9 test: noise filter with speech presence and band weighting)
+Last updated: 2026-12-26 (2.9 next steps: noise floors by place; Whisper transcription plan)
 
 ## Start here
 
@@ -44,6 +44,10 @@ By the rule: (a) +0.032 on the noisy inputs (0.02 asked), (b) none loses, (c) cl
 Voice activation (6): **rule (h) failed for every variant, so it stays as it is.** Speech kept (lowest file) / time kept: white noise today 35% / 46%, loudness or voice 44% / 60%, voice only 0% / 36%; meeting in a noisy room 65% / 86%, 90% / 92%, 47% / 82%; quiet inputs 98 to 100% for all. Found on the way: **today's voice activation drops much of the speech in loud noise** (a third of a far talker in the noisy meeting); with a voice it drops less but still too much. Not to be used in noisy rooms until a better detector is measured. The test speech has few pauses, so the time a pause-free recording saves is not measured here.
 
 Not done: the owner's room noise (SAVE TEST CLIP in the TEST tab, 30 s, nobody talking); listening on the phone. The chain ran 58 times faster than real time with the coder on this computer (the voice check adds one 512-point transform each 16 ms). FlatRaster has a copy of this code (`src/pl/dyktafon`). The owner: "I like it. Use it on our video app too" (2026-12-22): FlatRaster 0.50 has `Denoiser.java` and `VoiceChain.java` from 2.9, unchanged. **Test build 2.9-test (`dist/Codec2Recorder-2.9-test.apk`, installs beside 2.8.2): not run on a phone.**
+
+**Next for 2.9: noise floors that differ from place to place** (the owner, 2026-12-26: "This will be difficult. Noise floors will differ from place to place."). The 2.9 filter has no fixed noise floor: it relearns the noise every 16 ms in each band from the moments where speech is unlikely, and follows a change within a fraction of a second (the 2.8 minimum tracker took up to 2 s). Fixed are only the gate's depth (12 dB), the gain floor and the voice check's pitch threshold. `tests/dred/noise.py` so far uses one level per noise. To add, with a rule set before measuring: (1) each noise at several levels, from very quiet to very loud (speech 0, 5, 10, 20 and 30 dB above it); (2) noise that changes in the middle of a recording (quiet room, then a loud fan or market babble, then quiet again), measuring STOI and the pauses in the second after each change, against 2.8; (3) the owner's room noise when recorded (TEST tab, SAVE TEST CLIP, 30 s, nobody talking), and more places later.
+
+**Next: transcription to text, Polish and English** (the owner, 2026-12-26: "Can we use whisper to have text transcribed? Polish and English."). Plan in "Side track: offline transcription" below, updated that day.
 Not a listening test: the owner listens on the test build.
 
 
@@ -699,6 +703,18 @@ What this says:
 - Any real radio, VOX timing, ALC.
 
 ## Side track: offline transcription
+
+**Update 2026-12-26 (the owner asked for Whisper; not started).** Proposed:
+
+- **Engine:** whisper.cpp built into the app with the NDK (like DRED, 16 KB pages, arm64 and the other two processor types). One model covers Polish and English; no internet after a one-time model download.
+- **Model:** base, quantised (about 57 MB), as the default; small, quantised (about 180 MB), as an option, since Polish is clearly better on larger models. Downloaded on first use inside the app, with size, progress, checksum and Delete. Sizes to be checked on the model page before building.
+- **What is transcribed:** after recording, in the background with progress. Best quality: the cleaned 16 kHz sound that goes into the DRED coder, kept in a temporary file during recording, transcribed, then deleted. Received or imported `.dred` files: decoded, then transcribed (marked as from the coded sound).
+- **Result:** text beside the recording (`name.txt`) with timestamps; Copy and Share. Language: Automatic, Polish, English.
+- **Android's own offline recogniser** (ROADMAP.md stage 7 suggested trying it first because it adds nothing to the app): not proposed. It is made for live speech rather than saved files, its offline Polish depends on the phone, and it cannot be measured on a computer.
+- **Measure first, on a computer, with a rule set before measuring:** words wrong for tiny, base and small on Polish and English, on the original sound, the cleaned sound and the DRED-decoded sound (q4 to q12), and the time per minute of speech. Needs: (1) huggingface.co allowed in the cloud session's network (the models are there; today it is blocked); (2) real Polish speech: the owner's test clips (TEST tab, SAVE TEST CLIP, 30 s each, speaking Polish), one quiet and one with noise. Earlier tests had only synthetic Polish voices.
+- Then build (the steps below, with whisper.cpp in place of the open choice), and measure on the phone: speed against the recording's length, battery, and accuracy.
+
+The original plan (2026-11-03) follows; where it says Codec 2, read DRED (recordings are DRED since 2.7).
 
 The user downloads a language model once, inside the app. After that, transcription needs no internet.
 
