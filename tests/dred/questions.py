@@ -78,7 +78,13 @@ def main():
             meta[(an, r)] = (ah, bh, spans)
             for vn, mode in VERSIONS: jobs.append(((an, r), vn, base + "_in.raw", mode, base + f"_{mode}.dred"))
     with ThreadPoolExecutor(4) as ex: outs = list(ex.map(lambda j: rp(j[3], j[2], j[4]), jobs))
-    if os.environ.get("PLAYBACK"):                          # each version again, levelled turn by turn at playback
+    if os.environ.get("PLAYBACK") == "java":                # played as the player plays them: without and with the app's Leveller
+        from level import lv
+        with ThreadPoolExecutor(4) as ex:
+            plain = list(ex.map(lambda y: lv(y.astype(float), False), outs)); levelled = list(ex.map(lambda y: lv(y.astype(float), True), outs))
+        jobs = [(k, v + " played", *rest) for k, v, *rest in jobs] + [(k, v + " played, levelled", *rest) for k, v, *rest in jobs]; outs = plain + levelled
+        VERSIONS[:] = [(v + " played", m) for v, m in VERSIONS] + [(v + " played, levelled", m) for v, m in VERSIONS]
+    elif os.environ.get("PLAYBACK"):                        # each version again, levelled turn by turn at playback (the first Python sketch)
         jobs = jobs + [(k, v + " + level at playback", *rest) for k, v, *rest in jobs]; outs = outs + [turn_level(y.astype(float)) for y in outs]
         VERSIONS[:] = VERSIONS + [(v + " + level at playback", m) for v, m in VERSIONS]
     res = {}
