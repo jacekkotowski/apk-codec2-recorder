@@ -18,7 +18,7 @@ from run import align, shifted, pink, load, save  # noqa: E402
 from noise import rp, rms_db, active, babble, scaled  # noqa: E402
 
 FS = 16000
-VERSIONS = [("2.8", "old"), ("2.9", "tvm")]
+VERSIONS = [tuple(v.split("=")) for v in os.environ["VERSIONS"].split(",")] if os.environ.get("VERSIONS") else [("2.8", "old"), ("2.9", "tvm")]
 LEVELS = [0, 5, 10, 20, 30]
 
 

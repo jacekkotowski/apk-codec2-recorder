@@ -18,6 +18,7 @@ public class RP {
         int manual = Integer.getInteger("manual", -100); // -100 is automatic level
         long t0 = System.nanoTime(); final int[] voiced = {0}, chunks = {0}; final double[] peak = {0};
         final StringBuilder vaLog = System.getProperty("va.log") != null ? new StringBuilder() : null;   // one 0 or 1 per 40 ms chunk: voice heard
+        final StringBuilder vcLog = System.getProperty("vc.log") != null ? new StringBuilder() : null;   // per 40 ms chunk: gain dB, gate, voiced, aboveDb
         try (OutputStream o = new BufferedOutputStream(new FileOutputStream(a[5])); Recorder r = new Recorder(o, q, va, chain)) {
             short[] pcm = new short[Recorder.CHUNK]; int[] fill = {0};
             Resampler rs = new Resampler(rate, Dred.FS, v -> {
@@ -26,6 +27,7 @@ public class RP {
                     fill[0] = 0;
                     boolean vc = r.chunk(pcm, manual, 5, 1); if (vc) voiced[0]++;
                     if (vaLog != null) vaLog.append(vc ? '1' : '0');
+                    if (vcLog != null) vcLog.append(String.format(java.util.Locale.ROOT, "%.2f %.3f %.2f %.1f%n", 20 * Math.log10(Math.max(chain.currentGain, 1e-6)), chain.gateG, chain.voiced, chain.vadAboveDb()));
                     chunks[0]++;
                     for (short x : pcm) peak[0] = Math.max(peak[0], Math.abs(x));
                     if (chainOut != null) { ByteBuffer ob = ByteBuffer.allocate(pcm.length * 2).order(ByteOrder.LITTLE_ENDIAN); for (short x : pcm) ob.putShort(x); chainOut.write(ob.array()); }
@@ -38,5 +40,6 @@ public class RP {
         }
         if (chainOut != null) chainOut.close();
         if (vaLog != null) Files.write(Paths.get(System.getProperty("va.log")), vaLog.toString().getBytes());
+        if (vcLog != null) Files.write(Paths.get(System.getProperty("vc.log")), vcLog.toString().getBytes());
     }
 }
