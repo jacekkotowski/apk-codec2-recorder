@@ -6,6 +6,7 @@ python3 chan.py IN.raw OUT.raw [--snr dB] [--room D] [--clip X] [--ppm N] [--fad
 --clip   overdriven speaker or radio: soft clipping, X = drive (2 = clearly distorted)
 --ppm    sound-card clock difference between sender and receiver, parts per million
 --fade   HF-like fading: two paths 2 ms apart, each fading at about 1 Hz
+         (the signal comes out 2.9 dB stronger, so the true SNR is 2.9 dB more than --snr says; PLAN.md, 2026-12-26)
 --drop   one gap of this many seconds in the middle (someone bumps the phone)
 --speech add another sound (decoded speech from the phone's own speaker) at LEVEL_dB relative to the signal"""
 import sys, numpy as np
