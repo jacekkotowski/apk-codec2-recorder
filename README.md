@@ -1,6 +1,6 @@
 # Codec2 Recorder
 
-Offline Android dictaphone and radio voice tool. Package `pl.dyktafon`, current version **2.8.2**.
+Offline Android dictaphone and radio voice tool. Package `pl.dyktafon`, current version **2.9.1**.
 
 - **Record** speech at 2 to 10 kB per minute. From 2.7 the coder is DRED, the neural speech coder inside the Opus library; up to 2.6 it was Codec 2. Voice chain: rumble cut, denoiser with noise sample, gate, treble and consonant lift, leveler, compressor, look-ahead limiter. It also compresses existing audio files.
 - **Send files through an SSB radio by sound alone.** The phone's speaker plays into the radio's microphone; on the other side a phone's microphone listens to the radio's speaker. Recordings, text, small pictures, anything up to 100 kB. FreeDV data modes with LDPC error correction, plus repair frames so a one-way broadcast survives lost frames.
@@ -29,9 +29,9 @@ Recording settings were confirmed on the owner's phone in 2.4, for Codec 2. **DR
 
 ## Download
 
-[`dist/Codec2Recorder-2.8.2.apk`](dist/Codec2Recorder-2.8.2.apk), signed with the project key, installs over 2.6 and earlier. 2.8.2 is 2.8 with a TEST tab (self-test and test clip) added; nothing else changed. Android will ask to allow installing from this source.
+[`dist/Codec2Recorder-2.9.1.apk`](dist/Codec2Recorder-2.9.1.apk), signed with the project key, installs over 2.8.2 and earlier. Android will ask to allow installing from this source. If you installed "Recorder test", you can uninstall it: it was this version.
 
-Test build: [`dist/Codec2Recorder-2.9.1-test.apk`](dist/Codec2Recorder-2.9.1-test.apk) ("Recorder test", installs beside the release). A cleaner noise filter that keeps other voices: noise is tracked by how likely speech is in each band, a pitch check tells a voice (near or far) from noise, and the automatic level works like a radio's AGC with speech detection: it holds for a second after loud speech, then rises to the next voice, however quiet; noise never raises it. On a computer: clearer speech in noise and on clean speech, pauses about 10 dB quieter, a far talker at about the near one's level. 2.9.1: the level rises at most 1.5 dB per 40 ms, so a door right after someone speaks is no longer lifted and quiet rooms stay quiet between words; tested in simulated rooms (meeting room, hall, cafe, home, outdoors, market) and real meetings. Not run on a phone.
+New in 2.9 and 2.9.1: A cleaner noise filter that keeps other voices: noise is tracked by how likely speech is in each band, a pitch check tells a voice (near or far) from noise, and the automatic level works like a radio's AGC with speech detection: it holds for a second after loud speech, then rises to the next voice, however quiet; noise never raises it. On a computer: clearer speech in noise and on clean speech, pauses about 10 dB quieter, a far talker at about the near one's level. 2.9.1: the level rises at most 1.5 dB per 40 ms, so a door right after someone speaks is no longer lifted and quiet rooms stay quiet between words; tested in simulated rooms (meeting room, hall, cafe, home, outdoors, market) and real meetings. Not run on a phone.
 
 Old `.c2` recordings don't play in 2.7. To keep one, save it as WAV in 2.6 before upgrading: [2.6 APK](https://github.com/jacekkotowski/apk-codec2-recorder/raw/16231bd/dist/Codec2Recorder-2.6.apk).
 
