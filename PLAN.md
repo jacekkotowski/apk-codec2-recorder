@@ -830,3 +830,7 @@ Separating speech from music needs a neural source-separation model, such as Dem
 - Codec 2: LGPL 2.1
 - Codec2Recorder (starting point for features and the library setup): MIT
 - Vosk and its small models listed here: Apache 2.0
+
+## Learned in Little Kanban (2026-12-27): this app's Voice activation detector misses distant replies
+
+Kanban's long notes now leave out silences over 6 s (`apk-kanban` PLAN.md 24, 0.8.0-beta3). Measured there on real AMI meetings: a detector built on this chain's voice detection and gate alone, held 3 to 5 s, dropped up to 3.5 % of the speech; in ES2002a minute 6 a reply 10 to 14 dB above the room in the raw sound left the detector 2 to 5 dB above its background (after the denoiser) and the pitch check silent. Counting also the microphone level above 180 Hz, 6 dB over the 10th percentile of the last 30 s, kept 99.4 % or more (the rest looked like knocks and breathing). This app's Voice activation (1 s hold, the chain's detector only) is worse than both; if the owner uses it in meetings, that level check is the first thing to measure here.
