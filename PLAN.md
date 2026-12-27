@@ -4,6 +4,12 @@ Last updated: 2026-12-26 (2.9 next steps: noise floors by place; Whisper transcr
 
 ## Start here
 
+## Files by radio: a shared library now exists (2026-12-26)
+
+- FlatRaster 0.60 sends and receives files by radio itself, on a library of its own: `apk-codec2flatraster`, folder `radiofile/` (README there: use, figures, rules on the air). It holds this app's `Fountain` and file frames, so its Medium, Robust and Very robust are this app's Fast, Robust and Very robust: both ways checked on a computer. New there: a faster mode of our own (1640 bit/s for 951, 2.4 kHz wide, as good or better from about 7 dB up) and a receiver that listens for all speeds at once.
+- **This app is unchanged.** Once the library has run between two phones (the owner's table test), move this app's Files tab onto it, so that there is one copy; then it gets the fast mode too.
+- **Correction to every shortwave ("HF fading") figure below:** `tests/radio/chan.py --fade` makes the signal 2.9 dB stronger than the SNR it states (measured; it divides by the square root of 2 where 2 is right). So "SNR 5 dB" with fading was really about 8 dB, 10 was 13, 0 was 3. Comparisons between modes under the same label still hold. The script is left as it was, so that the old figures can be repeated; `radiofile/test/chan.py` has it right.
+
 ## 2.9 test: a cleaner noise filter (2026-12-22)
 
 The owner (on FlatRaster, then "We may test it first on the other app that records only voice"): "If there is noise in the room... can we make the filtering part clean the sound better before it is compressed? multi-band weighting, a globally optimal tracker, and a noise-rejection check?" Today's `Denoiser`: 257 bands of 31 Hz, noise from minimum statistics (the lowest smoothed power in about 2 s, times 2.5), decision-directed Wiener gain, floor 0.18 (0.29 above 2 kHz), close slowly. In 2.7 it gained about 0.02 STOI in pink and white noise and never hurt (stage 9 table below).
