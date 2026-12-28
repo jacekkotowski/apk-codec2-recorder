@@ -134,6 +134,8 @@ public class MainActivity extends Activity {
         SelfTestRun.restore(this);
         new File(getFilesDir(), "noise.bin").delete(); // 2.6's 8 kHz noise sample
         web.loadUrl("file:///android_asset/index.html");
+        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+        if (!WhisperLib.model(getFilesDir()).exists() && cm != null && cm.getActiveNetwork() != null && !cm.isActiveNetworkMetered()) downloadModel();
     }
 
     private void startRecording(String levelName, boolean dn, boolean va) {
@@ -415,7 +417,7 @@ public class MainActivity extends Activity {
     private volatile boolean making, summing, modelStop;
     private volatile double modelProgress = -1;
 
-    /** Downloads the Whisper model straight into the app (2.11.1, one press of GET WHISPER), with progress; the browser is no longer needed. */
+    /** Downloads the Whisper model into the app by itself, quietly, on Wi-Fi (2.11.2): no button, no message. Tried again at the next start if it fails. */
     private void downloadModel() {
         if (modelProgress >= 0) { modelStop = true; return; } // a second press cancels
         modelStop = false; modelProgress = 0;
@@ -436,8 +438,7 @@ public class MainActivity extends Activity {
                 byte[] h = new byte[4]; try (FileInputStream in = new FileInputStream(tmp)) { if (in.read(h) != 4) h = new byte[0]; }
                 if (total > 0 && got != total || !WhisperLib.isModel(h)) throw new java.io.IOException("the download was incomplete; press GET WHISPER again");
                 if (!tmp.renameTo(m)) throw new java.io.IOException("the model could not be kept");
-                notice = "Whisper is ready (" + (m.length() >> 20) + " MB). Your next recording gets its text from Whisper.";
-            } catch (Exception e) { tmp.delete(); notice = "Whisper download stopped: " + e.getMessage(); }
+            } catch (Exception e) { tmp.delete(); }
             finally { modelProgress = -1; }
         }, "model").start();
     }

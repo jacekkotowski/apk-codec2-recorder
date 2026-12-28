@@ -880,3 +880,7 @@ The owner: "Do you think whisper is better?" (answer: probably, for meetings, no
 ### 2.11.1 (2026-12-28): Whisper visible
 
 The owner on 2.11: "I do not see it in the app I installed!!! You again mislead me!!!". Right: on the record screen Whisper was only the words "by the phone's recognizer" in the text line; GET WHISPER MODEL was inside SETTINGS and needed the browser and ADD FILE. The same mistake as 2.10. Now: a GET WHISPER button under the clock (until the model is in), the app downloads the model itself (it has the internet permission since 2.11) with the percentage on the button (press again to cancel), and "Version 2.11.1" under the clock so the installed version can be seen. Page test, self-test, text tests, build pass. Not run on a phone.
+
+### 2.11.2 (2026-12-28): the screen is a recorder again
+
+The owner on 2.11.1: the GET WHISPER button in the middle of the screen was put there to show off; "It is to be a recording app. There is a button, there is the list of recordings." Removed: every explanatory sentence (the text line now shows only the words heard while recording, or "Writing text…" while Whisper finishes), the version under the clock, the Whisper button on the main screen. SETTINGS: "Text" (language), GET WHISPER (190 MB) with the percentage while it downloads, REMOVE WHISPER, "Gemini key" and SAVE KEY, the version at the bottom. The model downloads by itself at start on an unmetered network, without a message. Page test, self-test, build pass. Not run on a phone.
