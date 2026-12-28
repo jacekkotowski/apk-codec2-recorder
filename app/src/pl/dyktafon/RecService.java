@@ -56,7 +56,7 @@ public class RecService extends Service {
         final String path = in.getStringExtra("path");
         String lang = in.getStringExtra("lang"); words = null; scribe = null; Words.state = Words.OFF.equals(lang) ? null : "starting"; Words.last = null; Scribe.last = null; if (!Scribe.busy()) Scribe.state = null;
         String when = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(new java.util.Date());
-        File model = WhisperLib.model(getFilesDir());
+        File model = WhisperLib.model(getFilesDir()); Scribe.spool = new File(getFilesDir(), "scribe");
         if (lang != null && !Words.OFF.equals(lang) && model.exists() && WhisperLib.load()) {
             Words.state = null;
             scribe = new Scribe(WhisperLib.shared(model.getPath()), WhisperLib.lang(lang), new File(path), "Recorded " + when + ". Text by Whisper " + WhisperLib.size(model) + ", offline on the phone (" + Words.name(lang) + "); times are where each part began.");
@@ -154,8 +154,11 @@ public class RecService extends Service {
             if (r != null) r.close();
             running = false; level = 0; waiting = false; sampling = false;
             final Words w = words; if (w != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(w::end);
-            if (scribe != null) scribe.end(null); // Whisper writes what is still waiting, then saves
-            stopForeground(STOP_FOREGROUND_REMOVE); stopSelf();
+            if (scribe != null) { // Whisper writes what is still waiting; the notification stays until it is done, so Android keeps the app (2.11.4)
+                try { getSystemService(NotificationManager.class).notify(1, new Notification.Builder(this, CH).setContentTitle("Writing the text").setContentText("Codec2 Recorder is writing the text of the recording").setSmallIcon(R_ic()).setOngoing(true).build()); } catch (Exception ignored) {}
+                final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+                scribe.end(() -> h.post(() -> { if (!running) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); } }));
+            } else { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); }
         }
     }
 }

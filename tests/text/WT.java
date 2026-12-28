@@ -85,6 +85,15 @@ final class WT {
             System.out.println("Whisper on " + new File(a[1]).getName() + " (" + n / 16000 + " s) in " + (System.nanoTime() - t0) / 1_000_000_000 + " s, " + WhisperLib.system().trim() + ":\n" + text.trim());
             ok("Whisper wrote the speech", text.toLowerCase().contains("ask not what your country can do for you"));
         }
+        { // stretches a closed app left in the spool are written at the next start, their text added to their recording's text
+            File sp = new File(dir, "spool"); Scribe.spool = sp; File lm = new File(dir, "left.md");
+            short[] x = new short[16000 * 3]; for (int i = 0; i < x.length; i++) x[i] = (short) (8000 * Math.sin(i * 0.05));
+            Scribe.spill(lm.getPath(), 61, WhisperLib.EITHER, x, x.length); Scribe.spill(lm.getPath(), 70, WhisperLib.EITHER, x, x.length);
+            Fake e = new Fake(0); Scribe.resume(e);
+            for (int i = 0; i < 100 && (Scribe.busy() || sp.list().length > 0); i++) Thread.sleep(50);
+            String t = lm.exists() ? new String(Files.readAllBytes(lm.toPath()), "UTF-8") : "";
+            ok("left stretches written at the next start: " + e.got.size() + " " + t.replace("\n", "/"), e.got.size() == 2 && sp.list().length == 0 && t.contains("[1:01]") && t.contains("[1:10]"));
+        }
         System.out.println(bad == 0 ? "WHISPER TEXT OK" : bad + " WHISPER TEXT FAILURES"); System.exit(bad == 0 ? 0 : 1);
     }
 }

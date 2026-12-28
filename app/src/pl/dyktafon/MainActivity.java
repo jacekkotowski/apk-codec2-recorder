@@ -134,6 +134,9 @@ public class MainActivity extends Activity {
         SelfTestRun.restore(this);
         new File(getFilesDir(), "noise.bin").delete(); // 2.6's 8 kHz noise sample
         web.loadUrl("file:///android_asset/index.html");
+        Scribe.spool = new File(getFilesDir(), "scribe"); // stretches a closed app left behind are written now (2.11.4)
+        File wm0 = WhisperLib.model(getFilesDir());
+        if (wm0.exists() && !RecService.running && !Scribe.busy() && WhisperLib.load()) Scribe.resume(WhisperLib.shared(wm0.getPath()));
         android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
         if (!WhisperLib.model(getFilesDir()).exists() && cm != null && cm.getActiveNetwork() != null && !cm.isActiveNetworkMetered()) downloadModel();
     }

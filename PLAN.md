@@ -888,3 +888,7 @@ The owner on 2.11.1: the GET WHISPER button in the middle of the screen was put 
 ### 2.11.3 (2026-12-28): declutter
 
 SETTINGS: Compression, Denoise and Voice activation, Text, Microphone, then MORE SETTINGS for the rest (audio source, level, noise sample, the denoise details, Whisper, Gemini key). MORE on a recording: TEXT (or MAKE TEXT with Whisper), SHARE, SAVE WAV, RENAME, DELETE; the text, when open, has SHARE TEXT, SUMMARY, TEXT AGAIN. SAVE .DRED left out: SHARE gives the same file. Page test, self-test, build pass. Not run on a phone. Kanban 0.8.0-beta4 (Whisper for voice notes) was building on CI at the time.
+
+### 2.11.4 (2026-12-28): Whisper's backlog on storage
+
+The owner asked whether the buffer holds when Whisper falls behind. It never dropped sound, but the queue was in memory (about 230 MB per hour of backlog). Now each waiting stretch is a file in `files/scribe/` (about 115 MB per hour), read back when Whisper takes it; after STOP the service keeps a "Writing the text" notification until Whisper is done, so Android keeps the app; files left by a closed app are written at the next start and their text added to the end of their recording's .md. Text tests (with a check for the leftovers) and self-test pass. Not run on a phone. Kanban 0.8.0-beta5: the same files for long notes; there the long-note service already stayed until the last words, and leftovers are removed at start.
