@@ -109,8 +109,17 @@ public class MainActivity extends Activity {
     private static String jq(String s) { return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""; }
     private File named(String name) { return new File(dir(this), new File(name).getName()); }
 
+    /** The widget asked for a recording: the page starts it as soon as it is ready (2.12). */
+    private volatile boolean quickRec;
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i); setIntent(i);
+        if (RecWidget.REC.equals(i.getAction()) && !RecService.running && web != null) web.evaluateJavascript("quickRec()", null);
+    }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        quickRec = getIntent() != null && RecWidget.REC.equals(getIntent().getAction()) && b == null;
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
         web = new WebView(this);
@@ -509,6 +518,7 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        @JavascriptInterface public boolean quickRec() { boolean q = quickRec && !RecService.running; quickRec = false; return q; }
         @JavascriptInterface public String status() {
             String n = notice; notice = null;
             String err = RecService.error; RecService.error = null;

@@ -892,3 +892,7 @@ SETTINGS: Compression, Denoise and Voice activation, Text, Microphone, then MORE
 ### 2.11.4 (2026-12-28): Whisper's backlog on storage
 
 The owner asked whether the buffer holds when Whisper falls behind. It never dropped sound, but the queue was in memory (about 230 MB per hour of backlog). Now each waiting stretch is a file in `files/scribe/` (about 115 MB per hour), read back when Whisper takes it; after STOP the service keeps a "Writing the text" notification until Whisper is done, so Android keeps the app; files left by a closed app are written at the next start and their text added to the end of their recording's .md. Text tests (with a check for the leftovers) and self-test pass. Not run on a phone. Kanban 0.8.0-beta5: the same files for long notes; there the long-note service already stayed until the last words, and leftovers are removed at start.
+
+### 2.12 (2026-12-28): emergency recording widget
+
+A 1x1 home-screen widget, a red REC button (`RecWidget`, `res/layout/widget_rec.xml`). One tap opens the app and starts recording at once with the current settings (`MainActivity.quickRec`, page `quickRec()`); a tap while recording only opens the app, so it can't stop a recording by accident. Page check (widget start presses REC), UI test, self-test, build pass; no emulator here, not run on a phone.

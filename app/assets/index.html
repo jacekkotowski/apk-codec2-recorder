@@ -334,7 +334,8 @@ $("wget").addEventListener("click", () => A.getModel());
 $("wdel").addEventListener("click", () => A.dropModel());
 $("gsave").addEventListener("click", () => { A.geminiKey($("gkey").value); $("gkey").value = ""; });
 $("imp").addEventListener("click", () => { say(""); A.addFile(mode, $("dn").checked, $("va").checked); });
-if (A) { refresh(); setInterval(tick, 200); tick(); } else say("Open this inside the app.");
+function quickRec() { if (!was.rec) $("recb").click(); }
+if (A) { refresh(); setInterval(tick, 200); tick(); if (A.quickRec && A.quickRec()) quickRec(); } else say("Open this inside the app.");
 document.addEventListener("visibilitychange", () => { if (!document.hidden && A) { refresh(); fillMics(); sendCfg(); } });
 $("mic").addEventListener("pointerdown", () => { if (A && !was.rec) fillMics(); });
 </script></body></html>
