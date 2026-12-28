@@ -33,6 +33,7 @@ public class RecService extends Service {
     static volatile String file, error;
     private static final String CH = "rec";
     private Thread thread;
+    private Words words; // text while recording (2.10), or null
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -52,6 +53,12 @@ public class RecService extends Service {
         } catch (Exception e) { error = "Can't record in the background: " + e.getMessage(); stopSelf(); return START_NOT_STICKY; }
         final int q = in.getIntExtra("q", Dred.DEFAULT_Q); final boolean dn = in.getBooleanExtra("denoise", false), va = in.getBooleanExtra("vad", false); final int source = in.getIntExtra("source", MediaRecorder.AudioSource.VOICE_RECOGNITION), device = in.getIntExtra("device", 0), treble = in.getIntExtra("treble", 1); final double strength = in.getDoubleExtra("floor", 0.18), lift = in.getDoubleExtra("lift", 6), gate = in.getDoubleExtra("gate", 12), comp = in.getDoubleExtra("comp", 3); final int rumble = in.getIntExtra("rumble", 180);
         final String path = in.getStringExtra("path");
+        String lang = in.getStringExtra("lang"); words = null;
+        if (lang != null && !Words.OFF.equals(lang)) {
+            String no = Words.cannot(this);
+            if (no != null) notice = no;
+            else words = new Words(this, lang, new File(path), new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(new java.util.Date()));
+        }
         file = path; error = null; running = true; paused = false; secs = 0; bytesWritten = 0; level = 0;
         waiting = false; thread = DredLib.thread(() -> loop(q, path, dn, va, source, device, treble, strength, rumble, lift, gate, comp), "rec");
         thread.start();
@@ -124,6 +131,7 @@ public class RecService extends Service {
                 boolean allZero = true; for (short v : pcm) if (Math.abs(v) > 1) { allZero = false; break; }
                 if (allZero) { if (!warned && ++silentFrames * frameMs > 3000) { warned = true; notice = "No sound from this microphone. Try another one, or switch the headset off and on."; } } else silentFrames = 0;
                 if (sampleReq) { sampleReq = false; sampling = true; chain.den.startSample(2); }
+                if (words != null) words.offer(pcm, n, r.seconds()); // the raw sound, before the chain changes it
                 r.chunk(pcm, gainDbLive, sensitivity, holdSeconds);
                 if (sampling && !chain.den.sampling()) { sampling = false; MainActivity.saveNoise(this, chain.den.profile()); notice = "Noise sample saved"; }
                 if (chain.inputClipped && !clipWarned) { clipWarned = true; notice = "The microphone itself is overloading before the app receives the sound. Move it further away or try another audio source."; }
@@ -138,6 +146,7 @@ public class RecService extends Service {
             try { unroute(this, target); } catch (Exception ignored) {}
             if (r != null) r.close();
             running = false; level = 0; waiting = false; sampling = false;
+            final Words w = words; if (w != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(w::end);
             stopForeground(STOP_FOREGROUND_REMOVE); stopSelf();
         }
     }

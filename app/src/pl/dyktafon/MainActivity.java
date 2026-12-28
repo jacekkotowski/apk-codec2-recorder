@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private String compMode; private boolean compDn, compVa;
     private static final int BG = Color.rgb(27, 36, 48);
     private WebView web;
-    private String pendingMode; private boolean pendingDn, pendingVa; private int source = android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, device = 0, treble = 1; private double floorGain = 0.18, liftDb = 6, gateDb = 12, compRatio = 3; private int rumbleHz = 180;
+    private String pendingMode; private boolean pendingDn, pendingVa; private int source = android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, device = 0, treble = 1; private double floorGain = 0.18, liftDb = 6, gateDb = 12, compRatio = 3; private int rumbleHz = 180; private String lang = Words.AUTO;
     private volatile Thread player;
     private volatile boolean playStop;
     private volatile long seekTo = -1; // a block, which is a second
@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
         if (q < 0) { q = Dred.DEFAULT_Q; levelName = Dred.nameOf(q); }
         stopPlayback();
         String stamp = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date());
-        Intent i = new Intent(this, RecService.class).putExtra("denoise", dn).putExtra("vad", va).putExtra("source", source).putExtra("device", device).putExtra("treble", treble).putExtra("floor", floorGain).putExtra("lift", liftDb).putExtra("rumble", rumbleHz).putExtra("gate", gateDb).putExtra("comp", compRatio).putExtra("q", q).putExtra("path", new File(dir(this), stamp + "_DRED-" + levelName + ".dred").getPath());
+        Intent i = new Intent(this, RecService.class).putExtra("denoise", dn).putExtra("vad", va).putExtra("source", source).putExtra("device", device).putExtra("treble", treble).putExtra("floor", floorGain).putExtra("lift", liftDb).putExtra("rumble", rumbleHz).putExtra("gate", gateDb).putExtra("comp", compRatio).putExtra("q", q).putExtra("lang", lang).putExtra("path", new File(dir(this), stamp + "_DRED-" + levelName + ".dred").getPath());
         try { startForegroundService(i); } catch (Exception e) { notice = "Can't start recording: " + e.getMessage(); }
     }
 
@@ -418,6 +418,8 @@ public class MainActivity extends Activity {
                     .append(",\"pos\":").append(playPos).append(",\"dur\":").append(playDur);
             String rn = RecService.notice; RecService.notice = null;
             String msg = err != null ? err : (rn != null ? rn : n);
+            if (msg == null) { msg = Words.note; Words.note = null; }
+            s.append(",\"words\":").append(Words.last == null ? "null" : jq(Words.last));
             s.append(",\"sampling\":").append(idleSampling || RecService.sampling || RecService.sampleReq).append(",\"hasNoise\":").append(noiseFile(MainActivity.this).exists());
             String re = RadioService.error; RadioService.error = null; String rnote = RadioService.notice; RadioService.notice = null;
             if (msg == null) msg = re != null ? re : rnote;
@@ -453,7 +455,7 @@ public class MainActivity extends Activity {
             Arrays.sort(fs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
             StringBuilder s = new StringBuilder("[");
             for (File f : fs) {
-                if (RecService.running && f.getPath().equals(RecService.file)) continue;
+                if (RecService.running && f.getPath().equals(RecService.file) || f.getName().endsWith(".md")) continue;
                 String level; double secs; boolean old = false;
                 if (f.getName().endsWith(".c2")) { level = "Codec 2, older version"; secs = 0; old = true; } // listed so nothing vanishes; share and delete only
                 else {
@@ -461,7 +463,7 @@ public class MainActivity extends Activity {
                 }
                 if (s.length() > 1) s.append(',');
                 s.append("{\"name\":").append(jq(f.getName())).append(",\"mode\":").append(jq(level)).append(",\"secs\":").append(secs)
-                        .append(",\"bytes\":").append(f.length()).append(",\"time\":").append(f.lastModified()).append(",\"old\":").append(old).append('}');
+                        .append(",\"bytes\":").append(f.length()).append(",\"time\":").append(f.lastModified()).append(",\"old\":").append(old).append(",\"text\":").append(Transcript.of(f).exists()).append('}');
             }
             return s.append(']').toString();
         }
@@ -488,6 +490,16 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void audioConfig(int src, int dev, int trb, double fl, int rum, double lift, double gt, double cr) { gateDb = gt; compRatio = cr; source = src; device = dev; treble = trb; floorGain = fl; rumbleHz = rum; liftDb = lift; }
         @JavascriptInterface public void recLevel(int db) { RecService.gainDbLive = db; }
+        /** Text while recording (2.10): Words.OFF, AUTO, PL or EN. */
+        @JavascriptInterface public void textLang(String l) { lang = l; }
+        /** The text of a recording, or "" if it has none. */
+        @JavascriptInterface public String text(String name) {
+            try { return new String(java.nio.file.Files.readAllBytes(Transcript.of(named(name)).toPath()), java.nio.charset.StandardCharsets.UTF_8); } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public void shareText(String name) {
+            String t = text(name); if (t.isEmpty()) return;
+            runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, name.replaceAll("\\.dred$", "")).putExtra(Intent.EXTRA_TEXT, t), "Share text")));
+        }
         @JavascriptInterface public void hold(double s) { RecService.holdSeconds = s; }
         @JavascriptInterface public void sensitivity(int v) { RecService.sensitivity = v; }
         @JavascriptInterface public void compressFile(String mode, boolean dn, boolean va) {
@@ -512,14 +524,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void play(String name) { runOnUiThread(() -> MainActivity.this.play(name, 0)); }
         @JavascriptInterface public void stopPlay() { runOnUiThread(MainActivity.this::stopPlayback); }
         @JavascriptInterface public void seek(double fraction) { seekTo = (long) Math.max(0, Math.floor(fraction * playDur)); }
-        @JavascriptInterface public void remove(String name) { if (name.equals(playName)) stopPlay(); named(name).delete(); }
+        @JavascriptInterface public void remove(String name) { if (name.equals(playName)) stopPlay(); Transcript.of(named(name)).delete(); named(name).delete(); }
         @JavascriptInterface public boolean rename(String name, String to) {
             String clean = to.trim().replaceAll("[^\\p{L}\\p{N} _.-]", "_");
             if (clean.isEmpty()) return false;
             String ext = name.endsWith(".c2") ? ".c2" : ".dred";
             if (!clean.endsWith(ext)) clean += ext;
             File dst = named(clean);
-            return !dst.exists() && named(name).renameTo(dst);
+            File md = Transcript.of(named(name));
+            if (dst.exists() || !named(name).renameTo(dst)) return false;
+            if (md.exists()) md.renameTo(Transcript.of(dst));
+            return true;
         }
         @JavascriptInterface public void share(String name) {
             runOnUiThread(() -> {
