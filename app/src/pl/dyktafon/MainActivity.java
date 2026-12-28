@@ -30,6 +30,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.Locale;
@@ -385,7 +386,11 @@ public class MainActivity extends Activity {
                 byte[] h = new byte[Dred.HEADER]; int got = 0, k;
                 while (got < h.length && (k = in.read(h, got, h.length - got)) > 0) got += k;
                 int q;
-                try { q = Dred.readHeader(java.util.Arrays.copyOf(h, got)); } catch (Dred.BadFile e) { notice = e.getMessage(); return; }
+                try { q = Dred.readHeader(java.util.Arrays.copyOf(h, got)); }
+                catch (Dred.BadFile e) { // not a .dred file: compress it as sound (2.10.1, one ADD FILE button)
+                    if (got >= 4 && h[0] == 'D' && h[1] == 'R' && h[2] == 'E' && h[3] == 'D') { notice = e.getMessage(); return; }
+                    runOnUiThread(() -> compress(u, compMode, compDn, compVa)); return;
+                }
                 String nm = "import_" + new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + "_DRED-" + Dred.nameOf(q) + ".dred";
                 try (FileOutputStream o = new FileOutputStream(new File(dir(this), nm))) {
                     o.write(h); byte[] buf = new byte[8192];
@@ -419,7 +424,7 @@ public class MainActivity extends Activity {
             String rn = RecService.notice; RecService.notice = null;
             String msg = err != null ? err : (rn != null ? rn : n);
             if (msg == null) { msg = Words.note; Words.note = null; }
-            s.append(",\"words\":").append(Words.last == null ? "null" : jq(Words.last));
+            s.append(",\"words\":").append(Words.last == null ? "null" : jq(Words.last)).append(",\"wstate\":").append(Words.state == null ? "null" : jq(Words.state));
             s.append(",\"sampling\":").append(idleSampling || RecService.sampling || RecService.sampleReq).append(",\"hasNoise\":").append(noiseFile(MainActivity.this).exists());
             String re = RadioService.error; RadioService.error = null; String rnote = RadioService.notice; RadioService.notice = null;
             if (msg == null) msg = re != null ? re : rnote;
@@ -585,6 +590,24 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void testShare() {
             runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, SelfTestRun.report())
                     .putExtra(Intent.EXTRA_SUBJECT, "Codec2 Recorder self-test"), "Share report")));
+        }
+        /** One button for files (2.10.1): a .dred file is imported as it is; any other sound is compressed with the recording settings. */
+        @JavascriptInterface public void addFile(String mode, boolean dn, boolean va) {
+            runOnUiThread(() -> {
+                if (compProgress >= 0) return;
+                compMode = mode; compDn = dn; compVa = va;
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_IMPORT);
+            });
+        }
+        /** Shares several recordings at once (2.10.1); names separated by new lines. */
+        @JavascriptInterface public void shareMany(String names) {
+            runOnUiThread(() -> {
+                ArrayList<Uri> us = new ArrayList<>();
+                for (String n : names.split("\n")) if (!n.isEmpty() && named(n).exists()) us.add(new Uri.Builder().scheme("content").authority(getPackageName() + ".files").appendPath(new File(n).getName()).build());
+                if (us.isEmpty()) return;
+                Intent i = us.size() == 1 ? new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, us.get(0)) : new Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, us);
+                startActivity(Intent.createChooser(i.setType("application/octet-stream").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share " + us.size() + (us.size() == 1 ? " recording" : " recordings")));
+            });
         }
         @JavascriptInterface public void importFile() {
             runOnUiThread(() -> {

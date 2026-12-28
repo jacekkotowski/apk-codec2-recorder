@@ -39,16 +39,16 @@ final class Words {
     private volatile int session;
     private SpeechRecognizer rec; private ParcelFileDescriptor[] pipe;
     private double partFrom;              // where the part now being heard began
-    private long sessionStart; private boolean heard, gaveUp; private int fails;
+    private long sessionStart; private boolean heard, gaveUp; private int fails; private String heardLang;
     private boolean done;
-    /** The last words heard, for the page; a reason when there will be no text. */
-    static volatile String last, note;
+    /** The last words heard, for the page; a reason when there will be no text; what the recognizer is doing now (2.10.1: shown while recording). */
+    static volatile String last, note, state;
 
     /** lang: AUTO, PL or EN. The recognizer is started at once; call end() when the recording ends. */
     Words(Context c, String lang, File recording, String when) {
         this.c = c.getApplicationContext(); this.lang = lang; file = Transcript.of(recording);
         t = new Transcript(recording.getName().replaceAll("\\.dred$", ""), "Recorded " + when + ". Text by the phone's own speech recognizer, offline (" + name(lang) + "); times are where each part began, roughly.");
-        last = null; note = null;
+        last = null; note = null; state = "starting the phone's speech recognizer";
         start();
     }
 
@@ -82,8 +82,9 @@ final class Words {
             final int my = ++session; final ParcelFileDescriptor in = pipe[1];
             heard = false; sessionStart = android.os.SystemClock.elapsedRealtime(); partFrom = pos;
             rec.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle b) {}
-                @Override public void onBeginningOfSpeech() {}
+                @Override public void onReadyForSpeech(Bundle b) { if (my == session) state = "listening" + (heardLang == null ? "" : " (" + heardLang + ")"); }
+                @Override public void onBeginningOfSpeech() { if (my == session) state = "hearing speech" + (heardLang == null ? "" : " (" + heardLang + ")"); }
+                @Override public void onLanguageDetection(Bundle b) { String l = b == null ? null : b.getString(SpeechRecognizer.DETECTED_LANGUAGE); if (my == session && l != null) heardLang = l.toLowerCase(java.util.Locale.US).startsWith("pl") ? "Polish" : l.toLowerCase(java.util.Locale.US).startsWith("en") ? "English" : l; }
                 @Override public void onRmsChanged(float v) {}
                 @Override public void onBufferReceived(byte[] b) {}
                 @Override public void onEndOfSpeech() {}
@@ -94,6 +95,7 @@ final class Words {
                 @Override public void onResults(Bundle b) { if (my == session) { add(b); ended(true); } }
                 @Override public void onError(int e) {
                     if (my != session) return;
+                    if (e != SpeechRecognizer.ERROR_NO_MATCH && e != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) state = "the recognizer stopped: " + error(e) + "; starting it again";
                     if (e == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE || e == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) { download(); gaveUp = true; }
                     else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { note = "The speech recognizer may not listen."; gaveUp = true; }
                     ended(e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT);
@@ -106,7 +108,7 @@ final class Words {
                     .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, Dred.FS)
                     .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE));
             new Thread(() -> feed(in, my), "words").start();
-        } catch (Throwable e) { note = "The speech recognizer did not start."; gaveUp = true; close(); finish(); }
+        } catch (Throwable e) { note = "The speech recognizer did not start."; state = "the speech recognizer did not start: " + e.getMessage(); gaveUp = true; close(); finish(); }
     }
 
     /** The language extras: one language, or Polish first with the recognizer allowed to find and switch to English (Android 14+). */
@@ -121,9 +123,15 @@ final class Words {
         return i;
     }
 
+    /** An error of the recognizer in words, with its number, for the line under the clock. */
+    static String error(int e) {
+        String[] n = {"", "network timeout", "network", "audio", "server", "client", "speech timeout", "no match", "busy", "no permission", "too many requests", "server disconnected", "language not supported", "language not on the phone", "cannot check languages", "cannot follow the download"};
+        return "error " + e + (e > 0 && e < n.length ? " (" + n[e] + ")" : "");
+    }
+
     /** A language is not on the phone: ask for it (both for Automatic), once; later recordings get text when it is in. */
     private void download() {
-        note = name(lang) + " speech is not on the phone yet; it is being downloaded. This recording gets no text.";
+        note = name(lang) + " speech is not on the phone yet; it is being downloaded. This recording gets no text."; state = "downloading " + name(lang) + " speech";
         try {
             SpeechRecognizer d = SpeechRecognizer.createOnDeviceSpeechRecognizer(c);
             for (String l : AUTO.equals(lang) ? new String[]{PL, EN} : new String[]{lang}) d.triggerModelDownload(intent(l));
@@ -154,7 +162,7 @@ final class Words {
         if (done) return;
         close();
         boolean more = recording || sound.size() * CHUNK_MS > 1000;
-        if (!more || gaveUp || fails >= 30) { finish(); return; }
+        if (!more || gaveUp || fails >= 30) { if (recording && !gaveUp) state = "the recognizer gave up after 30 tries"; finish(); return; }
         if (well && (heard || android.os.SystemClock.elapsedRealtime() - sessionStart > 2000)) start();
         else main.postDelayed(() -> { if (!done && rec == null) start(); }, Math.min(60_000, 500L << Math.min(++fails, 7)));
     }

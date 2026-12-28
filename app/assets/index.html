@@ -34,7 +34,7 @@ select{flex:1;min-width:0;min-height:44px;font:inherit;color:var(--fg);backgroun
 #vadrow{display:flex;flex-direction:column;gap:4px}#vadrow label{font-size:14px}
 .vm{position:relative;height:10px;background:var(--bg);border-radius:2px;overflow:hidden}.vm i{display:block;height:100%;width:0;background:var(--amber)}.vm b{position:absolute;top:0;bottom:0;width:2px;background:var(--fg);left:0}
 #msg{padding:8px 16px;color:var(--amber);font-size:14px;overflow-wrap:anywhere}#msg:empty{display:none}
-#bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 4px;color:var(--dim);font-size:14px}
+#bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:10px 16px 4px;color:var(--dim);font-size:14px}#pconf{padding:4px 16px}.r.pk{cursor:pointer;padding:8px 10px;border-radius:4px}.r.on{background:var(--panel);outline:2px solid var(--play);outline-offset:-2px}.ck{font-size:20px;color:var(--play)}
 #bar button{min-height:38px;padding:0 8px;font-size:13px}#cbar{display:flex;align-items:center;gap:8px;padding:4px 16px}#cbar .meter{flex:1}#cbar button{min-height:36px}
 #list{flex:1;overflow-y:auto;padding:4px 16px calc(14px);display:flex;flex-direction:column;gap:8px}
 .r{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
@@ -47,6 +47,7 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
 #empty{color:var(--dim);padding:14px 0}
 #test{max-height:none;flex:1}
 [hidden]{display:none!important}
+#words{white-space:pre-wrap}
 .txt{white-space:pre-wrap;font-size:16px;line-height:1.5;padding:8px 0;user-select:text;-webkit-user-select:text}
 </style></head><body>
 <div id="app">
@@ -54,13 +55,14 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
   <div id="deck" class="deck">
     <div id="clock">00:00</div>
     <div id="size"></div>
-    <div id="words" class="m" aria-live="polite" hidden></div>
-    <div class="m">Recording level. Yellow is full, red means the mic is overloading.</div><div class="meter"><i id="lvl"></i></div>
+    <div id="words" class="m" aria-live="polite"></div>
+    <div class="meter" role="img" aria-label="Recording level: yellow is full, red means the microphone is overloading"><i id="lvl"></i></div>
     <div id="ctl"><button id="pause" hidden>PAUSE</button><button id="recb" aria-label="Record">REC</button></div>
-    <label for="mode">Compression<select id="mode"></select></label>
-    <div id="opts"><label class="sw"><input type="checkbox" id="dn"> Denoise</label><label class="sw"><input type="checkbox" id="va"> Voice activation</label><button id="adv">SETTINGS</button></div>
-    <div id="vadrow" hidden><label for="sens">Voice sensitivity <input id="sens" type="range" min="1" max="10" value="5"></label><label for="hold">Hold after speech<select id="hold"><option value="0.5">0.5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option></select></label><div class="vm"><i id="vm"></i><b id="vt"></b></div></div>
+    <div id="opts"><button id="adv">SETTINGS</button></div>
     <div id="setp" hidden>
+    <label for="mode">Compression<select id="mode"></select></label>
+    <div class="ctl2"><label class="sw"><input type="checkbox" id="dn"> Denoise</label><label class="sw"><input type="checkbox" id="va"> Voice activation</label></div>
+    <div id="vadrow" hidden><label for="sens">Voice sensitivity <input id="sens" type="range" min="1" max="10" value="5"></label><label for="hold">Hold after speech<select id="hold"><option value="0.5">0.5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option></select></label><div class="vm"><i id="vm"></i><b id="vt"></b></div></div>
     <label for="txl">Text while recording<select id="txl"><option value="auto">Polish or English</option><option value="pl-PL">Polish</option><option value="en-US">English</option><option value="off">Off</option></select></label>
     <label for="mic">Microphone<select id="mic"></select></label>
     <label for="src">Audio source<select id="src"><option value="6">Voice recognition (recommended)</option><option value="1">Microphone (louder, may overload)</option><option value="5">Camcorder (often rear mic)</option><option value="9">Unprocessed</option></select></label>
@@ -94,7 +96,8 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
     <div class="m">RUN SELF-TEST takes about three minutes. Put the phone on a table in a quiet room with the media volume at about three quarters and leave it alone; the screen stays on. It times the voice chain, DRED and RADE on this phone, then plays modem sound from the speaker and listens with the microphone. SAVE TEST CLIP records 30 s of the microphone with no processing: say a few sentences, then keep quiet for 5 s. Both save a file in Download/Codec2Recorder. The report is also kept inside the app, so it is still here when you come back from pasting it: COPY REPORT, switch to your chat, paste.</div>
   </div>
   <div id="msg" role="status"></div>
-  <div id="bar"><span id="count"></span><span class="btns"><button id="cmp">COMPRESS AUDIO</button> <button id="imp">OPEN .DRED</button></span></div>
+  <div id="bar"><span id="count"></span><span class="btns"><button id="sel">SELECT</button> <button id="imp">ADD FILE</button></span><span id="pick" hidden><button id="pall">ALL</button> <button id="pshare">SHARE</button> <button id="pdel" class="danger">DELETE</button> <button id="pdone">DONE</button></span></div>
+  <div id="pconf" class="a" hidden><button id="pyes" class="danger">YES, DELETE FOREVER</button><button id="pno">CANCEL</button></div>
   <div id="cbar" hidden><div class="meter"><i id="cpi"></i></div><span id="cpt" class="m"></span><button id="ccan">CANCEL</button></div>
   <div id="list"></div>
 </div>
@@ -138,13 +141,21 @@ $("adv").addEventListener("click", () => { $("setp").hidden = !$("setp").hidden;
 $("va").addEventListener("change", () => { $("vadrow").hidden = !$("va").checked; });
 $("vadrow").hidden = !$("va").checked;
 if (A) sendCfg();
-let open = null, confirmDel = null, renaming = null, reading = null, items = [], was = { rec: false, play: null }, paused = false;
+let picking = null, open = null, confirmDel = null, renaming = null, reading = null, items = [], was = { rec: false, play: null }, paused = false;
 
 function row(r, st) {
   const d = document.createElement("div"); d.className = "r";
   const n = document.createElement("div"); n.className = "n"; n.textContent = r.name.replace(/\.(dred|c2)$/, "");
-  const m = document.createElement("div"); m.className = "m"; m.textContent = r.old ? r.mode + " · " + kb(r.bytes) : r.mode + " · " + fmt(r.secs) + " · " + kb(r.bytes);
+  const m = document.createElement("div"); m.className = "m"; m.textContent = r.old ? r.mode + " · " + kb(r.bytes) : r.mode + " · " + fmt(r.secs) + " · " + kb(r.bytes) + (r.text ? " · text" : "");
   d.append(n, m);
+  if (picking) {
+    const on = picking.has(r.name); d.classList.add("pk"); d.classList.toggle("on", on);
+    d.setAttribute("role", "checkbox"); d.setAttribute("aria-checked", on); d.tabIndex = 0;
+    n.prepend(Object.assign(document.createElement("span"), { className: "ck", textContent: on ? "☑ " : "☐ " }));
+    const flip = () => { on ? picking.delete(r.name) : picking.add(r.name); pconf = false; render(); };
+    d.addEventListener("click", flip); d.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } });
+    return d;
+  }
   const btn = (t, f, c) => { const b = document.createElement("button"); b.textContent = t; if (c) b.className = c; b.addEventListener("click", f); return b; };
   if (r.old) { // a Codec 2 file from 2.6 or older: kept and listed, but this version can't play it
     const w = document.createElement("div"); w.className = "m"; w.textContent = "Made by an older version, can't be played here. To keep it, open it in version 2.6 and save it as WAV.";
@@ -202,10 +213,10 @@ function est(r) {
   return 1 + Math.ceil((k + Math.ceil(k * x / 100)) / 4) * m[2];
 }
 for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => {
-  tab = b.dataset.t; open = null; confirmDel = null; renaming = null;
+  tab = b.dataset.t; open = null; confirmDel = null; renaming = null; picking = null;
   for (const o of document.querySelectorAll("#tabs button")) o.classList.toggle("on", o === b);
   for (const id of ["deck", "live", "files", "test"]) $(id).hidden = id !== tab;
-  $("bar").hidden = tab === "live" || tab === "test"; $("list").hidden = tab === "live" || tab === "test"; for (const x of document.querySelectorAll("#bar .btns")) x.hidden = tab !== "deck";
+  $("bar").hidden = tab === "live" || tab === "test"; $("list").hidden = tab === "live" || tab === "test"
   render();
 });
 const sig = r => r.sync ? "Signal locked, SNR " + r.snr.toFixed(0) + " dB" : "No signal";
@@ -255,7 +266,11 @@ setInterval(() => { if (tab === "test") testTick(); }, 1000);
 let last = { play: null, pos: 0, dur: 0 };
 function render() {
   const l = $("list"); l.textContent = "";
-  $("count").textContent = "Recordings: " + items.length;
+  if (picking) for (const n of [...picking]) if (!items.some(r => r.name === n)) picking.delete(n);
+  $("count").textContent = picking ? picking.size + " selected" : "Recordings: " + items.length;
+  for (const x of document.querySelectorAll("#bar .btns")) x.hidden = tab !== "deck" || !!picking;
+  $("pick").hidden = !picking; $("pconf").hidden = !picking || !pconf;
+  for (const id of ["pshare", "pdel"]) $(id).disabled = !picking || !picking.size;
   if (!items.length) { const e = document.createElement("div"); e.id = "empty"; e.textContent = "Your recordings appear here. Press REC to start."; l.append(e); }
   for (const r of items) l.append(row(r, last));
 }
@@ -268,7 +283,8 @@ function tick() {
   $("clock").textContent = fmt(s.secs && s.rec ? s.secs : 0);
   $("clock").style.color = s.rec ? "var(--rec)" : "var(--fg)";
   $("size").textContent = s.rec ? (s.paused ? "PAUSED · " : s.waiting ? "WAITING FOR VOICE · " : "") + kb(s.bytes) + " · gain " + (20 * Math.log10(Math.max(s.gain, 0.01))).toFixed(0) + " dB" + (s.routed ? " · " + s.routed : "") : "";
-  $("words").hidden = !(s.rec && s.words); $("words").textContent = s.rec && s.words ? "Heard: " + s.words : "";
+  const tl = $("txl").value, tn = { auto: "Polish or English", "pl-PL": "Polish", "en-US": "English" }[tl];
+  $("words").textContent = !s.rec ? (tn ? "Text: " + tn + " (change in SETTINGS)" : "Text: off (turn on in SETTINGS)") : !tn ? "" : (s.wstate ? "Text: " + s.wstate : "Text: starting") + (s.words ? "\nHeard: " + s.words : "");
   $("lvl").style.width = (s.rec ? Math.round(s.level * 100) : 0) + "%"; $("lvl").style.background = s.clip ? "var(--rec)" : s.level > 0.85 ? "var(--amber)" : "var(--play)";
   const b = $("recb"); b.textContent = s.rec ? "STOP" : "REC"; b.classList.toggle("on", s.rec);
   $("pause").hidden = !s.rec; $("pause").textContent = s.paused ? "RESUME" : "PAUSE"; paused = s.paused;
@@ -286,9 +302,16 @@ $("recb").addEventListener("click", () => { say(""); if (was.rec) A.stopRec(); e
 $("samp").addEventListener("click", () => { say(""); A.sampleNoise(); });
 $("nclr").addEventListener("click", () => A.clearNoise());
 $("pause").addEventListener("click", () => A.pauseRec(!paused));
-$("cmp").addEventListener("click", () => { say(""); A.compressFile(mode, $("dn").checked, $("va").checked); });
+let pconf = false;
+$("sel").addEventListener("click", () => { picking = new Set(); open = null; confirmDel = null; renaming = null; pconf = false; render(); });
+$("pdone").addEventListener("click", () => { picking = null; pconf = false; render(); });
+$("pall").addEventListener("click", () => { const all = picking.size === items.length; picking = new Set(all ? [] : items.map(r => r.name)); pconf = false; render(); });
+$("pshare").addEventListener("click", () => { if (picking.size) A.shareMany([...picking].join("\n")); });
+$("pdel").addEventListener("click", () => { if (picking.size) { pconf = true; $("pyes").textContent = "YES, DELETE " + picking.size + " FOREVER"; render(); } });
+$("pno").addEventListener("click", () => { pconf = false; render(); });
+$("pyes").addEventListener("click", () => { for (const nm of picking) A.remove(nm); picking = null; pconf = false; refresh(); });
 $("ccan").addEventListener("click", () => A.cancelCompress());
-$("imp").addEventListener("click", () => { say(""); A.importFile(); });
+$("imp").addEventListener("click", () => { say(""); A.addFile(mode, $("dn").checked, $("va").checked); });
 if (A) { refresh(); setInterval(tick, 200); tick(); } else say("Open this inside the app.");
 document.addEventListener("visibilitychange", () => { if (!document.hidden && A) { refresh(); fillMics(); sendCfg(); } });
 $("mic").addEventListener("pointerdown", () => { if (A && !was.rec) fillMics(); });

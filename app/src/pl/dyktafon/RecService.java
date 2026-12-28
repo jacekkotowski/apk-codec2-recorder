@@ -53,10 +53,10 @@ public class RecService extends Service {
         } catch (Exception e) { error = "Can't record in the background: " + e.getMessage(); stopSelf(); return START_NOT_STICKY; }
         final int q = in.getIntExtra("q", Dred.DEFAULT_Q); final boolean dn = in.getBooleanExtra("denoise", false), va = in.getBooleanExtra("vad", false); final int source = in.getIntExtra("source", MediaRecorder.AudioSource.VOICE_RECOGNITION), device = in.getIntExtra("device", 0), treble = in.getIntExtra("treble", 1); final double strength = in.getDoubleExtra("floor", 0.18), lift = in.getDoubleExtra("lift", 6), gate = in.getDoubleExtra("gate", 12), comp = in.getDoubleExtra("comp", 3); final int rumble = in.getIntExtra("rumble", 180);
         final String path = in.getStringExtra("path");
-        String lang = in.getStringExtra("lang"); words = null;
+        String lang = in.getStringExtra("lang"); words = null; Words.state = Words.OFF.equals(lang) ? null : "starting"; Words.last = null;
         if (lang != null && !Words.OFF.equals(lang)) {
             String no = Words.cannot(this);
-            if (no != null) notice = no;
+            if (no != null) { notice = no; Words.state = no; }
             else words = new Words(this, lang, new File(path), new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(new java.util.Date()));
         }
         file = path; error = null; running = true; paused = false; secs = 0; bytesWritten = 0; level = 0;
