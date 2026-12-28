@@ -27,6 +27,20 @@ final class Transcript {
 
     String markdown() { return "# " + title + "\n\n" + about + "\n\n" + body; }
 
+    /**
+     * The text file with a summary (2.11) put after its title and first paragraph, under "## Summary", with the text after it under "## Text".
+     * An earlier summary is replaced.
+     */
+    static String withSummary(String md, String summary) {
+        String base = md;
+        int a = base.indexOf("\n## Summary\n"), b = base.indexOf("\n## Text\n");
+        if (a >= 0 && b > a) base = base.substring(0, a + 1) + base.substring(b + "\n## Text\n".length()).replaceFirst("^\n", "");
+        int head = base.indexOf("\n\n"); head = head < 0 ? base.length() : base.indexOf("\n\n", head + 2);
+        if (head < 0) head = base.length();
+        String top = base.substring(0, head).replaceAll("\\s+$", ""), rest = base.substring(head).replaceAll("^\\s+", "");
+        return top + "\n\n## Summary\n\n" + summary.trim() + "\n\n## Text\n\n" + rest;
+    }
+
     /** m:ss, or h:mm:ss from an hour on. */
     static String time(double secs) {
         long s = Math.max(0, (long) secs), h = s / 3600, m = s / 60 % 60;

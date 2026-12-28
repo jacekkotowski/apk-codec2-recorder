@@ -385,6 +385,7 @@ public class MainActivity extends Activity {
             try (InputStream in = new BufferedInputStream(getContentResolver().openInputStream(u))) {
                 byte[] h = new byte[Dred.HEADER]; int got = 0, k;
                 while (got < h.length && (k = in.read(h, got, h.length - got)) > 0) got += k;
+                if (WhisperLib.isModel(h)) { addModel(h, in); return; } // a Whisper model (2.11), downloaded in the browser
                 int q;
                 try { q = Dred.readHeader(java.util.Arrays.copyOf(h, got)); }
                 catch (Dred.BadFile e) { // not a .dred file: compress it as sound (2.10.1, one ADD FILE button)
@@ -400,6 +401,67 @@ public class MainActivity extends Activity {
             } catch (Exception e) { notice = "Import failed: " + e.getMessage(); }
         }).start();
     }
+
+    /** Keeps a Whisper model added with ADD FILE (2.11) as the app's model; the old one goes when the new one is in. */
+    private void addModel(byte[] h, InputStream in) throws java.io.IOException {
+        File m = WhisperLib.model(getFilesDir()), tmp = new File(getFilesDir(), "whisper.part");
+        notice = "Adding the Whisper model…";
+        try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(h); byte[] buf = new byte[1 << 16]; int k; while ((k = in.read(buf)) > 0) o.write(buf, 0, k); }
+        if (tmp.length() < (30 << 20)) { tmp.delete(); notice = "That Whisper file is too small to be a model. Download it again."; return; }
+        if (!tmp.renameTo(m)) { tmp.delete(); notice = "The Whisper model could not be kept."; return; }
+        notice = "Whisper model added (" + WhisperLib.size(m) + ", " + (m.length() >> 20) + " MB). Recordings now get their text from Whisper.";
+    }
+
+    private volatile boolean making, summing;
+
+    /** Text with Whisper for a recording already made (2.11): decoded block by block, fed to Scribe no faster than it writes. */
+    private void makeText(String name) {
+        File f = named(name), m = WhisperLib.model(getFilesDir());
+        if (!m.exists()) { notice = "Add a Whisper model first: SETTINGS, GET WHISPER MODEL."; return; }
+        if (making) { notice = "Text is being made for another recording."; return; }
+        if (name.endsWith(".c2")) { notice = OLD_C2; return; }
+        if (!WhisperLib.load()) { notice = "Whisper did not load on this phone: " + WhisperLib.why(); return; }
+        making = true;
+        String l = Words.OFF.equals(lang) ? Words.AUTO : lang;
+        DredLib.thread(() -> {
+            try (RandomAccessFile in = new RandomAccessFile(f, "r"); DredLib.Player p = new DredLib.Player()) {
+                Dred.Index x = Dred.Index.of(f);
+                Scribe sc = new Scribe(WhisperLib.shared(m.getPath()), WhisperLib.lang(l), f, "Text by Whisper " + WhisperLib.size(m) + ", offline on the phone (" + Words.name(l) + "), made " + new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date()) + " from the recording; times are where each part began.");
+                byte[] bits = new byte[Dred.MAX_BLOCK]; Limiter lim = new Limiter(31000, 128, Dred.FS); short[] fr = new short[Scribe.FRAME];
+                for (int i = 0; i < x.blocks; i++) {
+                    while (Scribe.behind() > 60) Thread.sleep(200); // a minute of sound waiting at most
+                    int n = p.block(bits, x.read(in, i, bits)); boost(p.pcm, n, lim);
+                    for (int k = 0; k + Scribe.FRAME <= n; k += Scribe.FRAME) { System.arraycopy(p.pcm, k, fr, 0, Scribe.FRAME); sc.offer(fr, Scribe.FRAME, i * (double) Dred.BLOCK_SAMPLES / Dred.FS + k / (double) Dred.FS); }
+                }
+                java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+                sc.end(done::countDown); done.await();
+                notice = sc.parts() > 0 ? "Text made for " + name.replaceAll("\\.dred$", "") : null;
+            } catch (Exception e) { notice = "Making the text failed: " + e.getMessage(); }
+            finally { making = false; }
+        }, "maketext").start();
+    }
+
+    /** A summary of a recording's text by Gemini (2.11), with the owner's key; put at the top of the text file. */
+    private void summarise(String name) {
+        String key = getSharedPreferences("p", 0).getString("gemini", "");
+        if (key.isEmpty()) { notice = "Put your Gemini API key in SETTINGS first (GET A KEY shows where)."; return; }
+        if (summing) return;
+        File md = Transcript.of(named(name));
+        if (!md.exists()) { notice = "This recording has no text yet."; return; }
+        summing = true; notice = "Writing the summary… (the text goes to Google)";
+        new Thread(() -> {
+            try {
+                String t = new String(java.nio.file.Files.readAllBytes(md.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+                String sum = Summary.of(t, key);
+                String now = new String(java.nio.file.Files.readAllBytes(md.toPath()), java.nio.charset.StandardCharsets.UTF_8); // the text may have grown meanwhile
+                try (FileOutputStream o = new FileOutputStream(md)) { o.write(Transcript.withSummary(now, sum).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+                notice = "Summary added at the top of the text.";
+            } catch (Exception e) { notice = "No summary: " + e.getMessage(); }
+            finally { summing = false; }
+        }).start();
+    }
+
+    private void browse(String url) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { notice = "No browser to open " + url; } }
 
     /** Level and length of a recording, kept while the file is unchanged, because reading the length means walking every block. */
     private static final class Info { int q; double secs; long size, time; }
@@ -424,7 +486,12 @@ public class MainActivity extends Activity {
             String rn = RecService.notice; RecService.notice = null;
             String msg = err != null ? err : (rn != null ? rn : n);
             if (msg == null) { msg = Words.note; Words.note = null; }
-            s.append(",\"words\":").append(Words.last == null ? "null" : jq(Words.last)).append(",\"wstate\":").append(Words.state == null ? "null" : jq(Words.state));
+            if (msg == null) { msg = Scribe.note; Scribe.note = null; }
+            String wl = Scribe.last != null ? Scribe.last : Words.last, ws = Scribe.state != null ? Scribe.state : Words.state;
+            s.append(",\"words\":").append(wl == null ? "null" : jq(wl)).append(",\"wstate\":").append(ws == null ? "null" : jq(ws));
+            File wm = WhisperLib.model(getFilesDir());
+            s.append(",\"wbusy\":").append(Scribe.busy() || making).append(",\"whisper\":").append(wm.exists() ? jq(WhisperLib.size(wm) + ", " + (wm.length() >> 20) + " MB") : "null")
+             .append(",\"gkey\":").append(!getSharedPreferences("p", 0).getString("gemini", "").isEmpty()).append(",\"summing\":").append(summing);
             s.append(",\"sampling\":").append(idleSampling || RecService.sampling || RecService.sampleReq).append(",\"hasNoise\":").append(noiseFile(MainActivity.this).exists());
             String re = RadioService.error; RadioService.error = null; String rnote = RadioService.notice; RadioService.notice = null;
             if (msg == null) msg = re != null ? re : rnote;
@@ -505,6 +572,14 @@ public class MainActivity extends Activity {
             String t = text(name); if (t.isEmpty()) return;
             runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, name.replaceAll("\\.dred$", "")).putExtra(Intent.EXTRA_TEXT, t), "Share text")));
         }
+        /** Whisper (2.11): the model is downloaded in the browser, then added with ADD FILE. */
+        @JavascriptInterface public void getModel() { runOnUiThread(() -> browse(WhisperLib.MODEL_URL)); notice = "When the download ends, press ADD FILE and pick ggml-small-q5_1.bin from Downloads."; }
+        @JavascriptInterface public void dropModel() { WhisperLib.model(getFilesDir()).delete(); notice = "Whisper model removed. Text comes from the phone's recognizer again."; }
+        @JavascriptInterface public void makeText(String name) { MainActivity.this.makeText(name); }
+        /** Summaries (2.11): the owner's Gemini API key, kept on the phone only. */
+        @JavascriptInterface public void geminiKey(String k) { getSharedPreferences("p", 0).edit().putString("gemini", k.trim()).apply(); notice = k.trim().isEmpty() ? "Key removed." : "Key saved. SUMMARY is under MORE on recordings with text."; }
+        @JavascriptInterface public void keyPage() { runOnUiThread(() -> browse(Summary.KEY_PAGE)); }
+        @JavascriptInterface public void summarise(String name) { MainActivity.this.summarise(name); }
         @JavascriptInterface public void hold(double s) { RecService.holdSeconds = s; }
         @JavascriptInterface public void sensitivity(int v) { RecService.sensitivity = v; }
         @JavascriptInterface public void compressFile(String mode, boolean dn, boolean va) {

@@ -22,3 +22,4 @@ tests/dred/out/
 tests/dred/fdvpipe
 tests/dred/obj/
 tests/t6/out/
+build-whisper/

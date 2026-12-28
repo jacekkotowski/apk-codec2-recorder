@@ -1,6 +1,6 @@
 # Codec2 Recorder
 
-Offline Android dictaphone and radio voice tool. Package `pl.dyktafon`, current version **2.10.1**.
+Offline Android dictaphone and radio voice tool. Package `pl.dyktafon`, current version **2.11**.
 
 - **Record** speech at 2 to 10 kB per minute. From 2.7 the coder is DRED, the neural speech coder inside the Opus library; up to 2.6 it was Codec 2. Voice chain: rumble cut, denoiser with noise sample, gate, treble and consonant lift, leveler, compressor, look-ahead limiter. It also compresses existing audio files.
 - **Send files through an SSB radio by sound alone.** The phone's speaker plays into the radio's microphone; on the other side a phone's microphone listens to the radio's speaker. Recordings, text, small pictures, anything up to 100 kB. FreeDV data modes with LDPC error correction, plus repair frames so a one-way broadcast survives lost frames.
@@ -29,9 +29,9 @@ Recording settings were confirmed on the owner's phone in 2.4, for Codec 2. **DR
 
 ## Download
 
-[`dist/Codec2Recorder-2.10.1.apk`](dist/Codec2Recorder-2.10.1.apk), signed with the project key, installs over 2.9.1 and earlier and keeps your recordings. Android will ask to allow installing from this source. Not run on a phone yet. If you have the separate "Recorder test" app, share or save any recordings you want from it, then uninstall it: there are no separate test apps any more.
+[`dist/Codec2Recorder-2.11.apk`](dist/Codec2Recorder-2.11.apk), signed with the project key, installs over 2.10.1 and earlier and keeps your recordings. Android will ask to allow installing from this source. Not run on a phone yet. If you have the separate "Recorder test" app, share or save any recordings you want from it, then uninstall it: there are no separate test apps any more.
 
-New in 2.10.1: a cleaner screen (compression, Denoise and Voice activation moved into SETTINGS; one ADD FILE button imports a .dred file or compresses any other sound), SELECT to share or delete several recordings at once, and a line under the clock that always says what the text feature is doing. **Text while recording:** the phone's own offline speech recognizer writes what it hears, Polish or English, into a text file beside each recording (MORE, TEXT, SHARE TEXT); the last words show under the clock while recording. SETTINGS, "Text while recording": Polish or English (the phone picks, Android 14 and newer), Polish, English, or Off. The sound never leaves the phone: only the on-device recognizer is used, and a missing language is downloaded by the phone for later recordings. Needs Android 13 or newer. Not run on a phone.
+New in 2.11: **text by Whisper**, offline on the phone, while you record (text comes a few seconds after a phrase; if the phone falls behind, it finishes after you stop), Polish or English, chosen for each stretch. Whisper's model is not in the app: in SETTINGS press GET WHISPER MODEL, let the browser download it (190 MB, once), then add it with ADD FILE. Without it, text comes from the phone's own recognizer as before. MORE, MAKE TEXT writes text for a recording you already have. **Meeting summaries**: MORE, SUMMARY on a recording with text sends its text (never the sound) to Google's Gemini with your own API key (SETTINGS, GET A KEY), and puts the summary at the top of the text: what it was about, key points, decisions, action items, open questions. New in 2.10.1: a cleaner screen (compression, Denoise and Voice activation moved into SETTINGS; one ADD FILE button imports a .dred file or compresses any other sound), SELECT to share or delete several recordings at once, and a line under the clock that always says what the text feature is doing. **Text while recording:** the phone's own offline speech recognizer writes what it hears, Polish or English, into a text file beside each recording (MORE, TEXT, SHARE TEXT); the last words show under the clock while recording. SETTINGS, "Text while recording": Polish or English (the phone picks, Android 14 and newer), Polish, English, or Off. The sound never leaves the phone: only the on-device recognizer is used, and a missing language is downloaded by the phone for later recordings. Needs Android 13 or newer. Not run on a phone.
 
 New in 2.9 and 2.9.1: A cleaner noise filter that keeps other voices: noise is tracked by how likely speech is in each band, a pitch check tells a voice (near or far) from noise, and the automatic level works like a radio's AGC with speech detection: it holds for a second after loud speech, then rises to the next voice, however quiet; noise never raises it. On a computer: clearer speech in noise and on clean speech, pauses about 10 dB quieter, a far talker at about the near one's level. 2.9.1: the level rises at most 1.5 dB per 40 ms, so a door right after someone speaks is no longer lifted and quiet rooms stay quiet between words; tested in simulated rooms (meeting room, hall, cafe, home, outdoors, market) and real meetings. Not run on a phone.
 
@@ -51,7 +51,7 @@ Both sides need the same speed. Hold the phone close to the radio's microphone: 
 
 Everything needed is in this repository except the signing key.
 
-1. Clone, then run `bash setup.sh` once. It installs the Android SDK parts (build-tools 36.0.0, platform 36, NDK r28c, about 3 GB) and writes `env.sh`. Needs Linux, JDK 17 or newer, curl, unzip, zip.
+1. Clone, then run `bash setup.sh` once. It installs the Android SDK parts (build-tools 36.0.0, platform 36, NDK r28c, about 3 GB) and writes `env.sh`. Needs Linux, JDK 17 or newer, curl, unzip, zip, cmake and ninja.
 2. Copy `c2.keystore` and `signing.env` from the private repository `apk-signing-keys`, folder `apk-codec2-recorder`, into the project folder. They are never committed here. Without them a build can't install over the released app.
 3. `source ./env.sh && bash build.sh` gives `Codec2Recorder.apk`. `bash build.sh test` gives `Codec2Recorder-test.apk`, the build that installs beside the real app.
 4. Read `CLAUDE.md` (rules and confirmed settings) and `PLAN.md` (roadmap, what is tested, what is not).
@@ -78,6 +78,7 @@ For each delivered build: raise `versionCode` and the version name in `app/Andro
 - `app/assets/index.html`: the whole interface (WebView).
 - `app/src/pl/dyktafon/`: `MainActivity` (bridge to the page, playback, file compression), `RecService` (recording), `Recorder` (voice chain to `.dred` file), `VoiceChain` and its parts, `Resampler`, `Dred` (file format), `DredLib` (coder and player JNI). Radio link: `Fountain` (repair frames), `RadioLink` (file to modem audio and back), `Radio` (modem JNI), `RadioService` (Android audio).
 - `app/jni/dredjni.c` and `app/jni/radejni.c` with `third_party/opus-1.6.1` and `third_party/rade_c` build `libvoice.so`: the DRED coder and player, and RADE V1; flags and source lists in `opusflags.sh` and `radeflags.sh`. `app/jni/fdvjni.c` with `third_party/codec2-1.2` builds `libfdv.so`, the modem; its mode list is in `fdvflags.sh`.
+- `app/jni/whisperjni.cpp` with `third_party/whisper.cpp-1.9.6` builds `libwsp.so` (and `libwsp82.so` for newer 64-bit ARM processors): Whisper, for text; flags in `whisperflags.sh`, CMake output cached in `build-whisper/`.
 - `build.sh`: the whole build, no Gradle. `setup.sh`: SDK install. `dist/`: the current APK.
 
 ## Licences
@@ -85,4 +86,5 @@ For each delivered build: raise `versionCode` and the version name in `app/Andro
 - RADE C port (FreeDV project, V1 files only): BSD, two clauses, `third_party/rade_c/LICENSE`
 - Opus 1.6.1 with DRED: BSD, three clauses, `COPYING-opus`, sources in `third_party/opus-1.6.1` (unchanged upstream files; the folder holds only what the build needs)
 - Codec 2 1.2 (the FreeDV modems): LGPL 2.1, `COPYING-codec2`, sources in `third_party/codec2-1.2` (unchanged upstream files)
+- whisper.cpp 1.9.6 (Whisper for text, with ggml): MIT, `third_party/whisper.cpp-1.9.6/LICENSE` (unchanged upstream files; only what the build needs, and its sample `samples/jfk.wav` for the test). The Whisper model (OpenAI, MIT) is downloaded by the user, not shipped.
 - Codec2Recorder by tschudin, starting point: MIT, `LICENSE-Codec2Recorder`

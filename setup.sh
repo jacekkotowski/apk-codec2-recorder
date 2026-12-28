@@ -3,6 +3,7 @@
 # Needs a JDK (17 or newer), curl and unzip. Afterwards:  source ./env.sh && bash build.sh
 set -e
 cd "$(dirname "$0")"
+for t in cmake ninja; do command -v $t >/dev/null || { echo "Install $t first (Whisper is built with it): sudo apt install cmake ninja-build"; exit 1; }; done
 S=${ANDROID_SDK_ROOT:-$HOME/android-sdk}
 if [ ! -x "$S/cmdline-tools/latest/bin/sdkmanager" ]; then
   mkdir -p "$S/cmdline-tools"
