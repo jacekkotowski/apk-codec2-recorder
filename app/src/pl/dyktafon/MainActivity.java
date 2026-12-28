@@ -412,7 +412,35 @@ public class MainActivity extends Activity {
         notice = "Whisper model added (" + WhisperLib.size(m) + ", " + (m.length() >> 20) + " MB). Recordings now get their text from Whisper.";
     }
 
-    private volatile boolean making, summing;
+    private volatile boolean making, summing, modelStop;
+    private volatile double modelProgress = -1;
+
+    /** Downloads the Whisper model straight into the app (2.11.1, one press of GET WHISPER), with progress; the browser is no longer needed. */
+    private void downloadModel() {
+        if (modelProgress >= 0) { modelStop = true; return; } // a second press cancels
+        modelStop = false; modelProgress = 0;
+        new Thread(() -> {
+            File m = WhisperLib.model(getFilesDir()), tmp = new File(getFilesDir(), "whisper.part");
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(WhisperLib.MODEL_URL).openConnection();
+                c.setConnectTimeout(20_000); c.setReadTimeout(60_000); c.setInstanceFollowRedirects(true);
+                if (c.getResponseCode() != 200) throw new java.io.IOException("the server answered " + c.getResponseCode());
+                long total = c.getContentLengthLong(), got = 0;
+                try (InputStream in = new BufferedInputStream(c.getInputStream(), 1 << 16); FileOutputStream o = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[1 << 16]; int k;
+                    while ((k = in.read(buf)) > 0) {
+                        if (modelStop) throw new java.io.IOException("cancelled");
+                        o.write(buf, 0, k); got += k; if (total > 0) modelProgress = Math.min(0.99, got / (double) total);
+                    }
+                }
+                byte[] h = new byte[4]; try (FileInputStream in = new FileInputStream(tmp)) { if (in.read(h) != 4) h = new byte[0]; }
+                if (total > 0 && got != total || !WhisperLib.isModel(h)) throw new java.io.IOException("the download was incomplete; press GET WHISPER again");
+                if (!tmp.renameTo(m)) throw new java.io.IOException("the model could not be kept");
+                notice = "Whisper is ready (" + (m.length() >> 20) + " MB). Your next recording gets its text from Whisper.";
+            } catch (Exception e) { tmp.delete(); notice = "Whisper download stopped: " + e.getMessage(); }
+            finally { modelProgress = -1; }
+        }, "model").start();
+    }
 
     /** Text with Whisper for a recording already made (2.11): decoded block by block, fed to Scribe no faster than it writes. */
     private void makeText(String name) {
@@ -461,6 +489,8 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }
+
     private void browse(String url) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { notice = "No browser to open " + url; } }
 
     /** Level and length of a recording, kept while the file is unchanged, because reading the length means walking every block. */
@@ -491,6 +521,7 @@ public class MainActivity extends Activity {
             s.append(",\"words\":").append(wl == null ? "null" : jq(wl)).append(",\"wstate\":").append(ws == null ? "null" : jq(ws));
             File wm = WhisperLib.model(getFilesDir());
             s.append(",\"wbusy\":").append(Scribe.busy() || making).append(",\"whisper\":").append(wm.exists() ? jq(WhisperLib.size(wm) + ", " + (wm.length() >> 20) + " MB") : "null")
+             .append(",\"mdl\":").append(modelProgress).append(",\"ver\":").append(jq(version()))
              .append(",\"gkey\":").append(!getSharedPreferences("p", 0).getString("gemini", "").isEmpty()).append(",\"summing\":").append(summing);
             s.append(",\"sampling\":").append(idleSampling || RecService.sampling || RecService.sampleReq).append(",\"hasNoise\":").append(noiseFile(MainActivity.this).exists());
             String re = RadioService.error; RadioService.error = null; String rnote = RadioService.notice; RadioService.notice = null;
@@ -573,7 +604,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, name.replaceAll("\\.dred$", "")).putExtra(Intent.EXTRA_TEXT, t), "Share text")));
         }
         /** Whisper (2.11): the model is downloaded in the browser, then added with ADD FILE. */
-        @JavascriptInterface public void getModel() { runOnUiThread(() -> browse(WhisperLib.MODEL_URL)); notice = "When the download ends, press ADD FILE and pick ggml-small-q5_1.bin from Downloads."; }
+        @JavascriptInterface public void getModel() { downloadModel(); }
         @JavascriptInterface public void dropModel() { WhisperLib.model(getFilesDir()).delete(); notice = "Whisper model removed. Text comes from the phone's recognizer again."; }
         @JavascriptInterface public void makeText(String name) { MainActivity.this.makeText(name); }
         /** Summaries (2.11): the owner's Gemini API key, kept on the phone only. */

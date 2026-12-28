@@ -67,12 +67,17 @@ window.Android=new Proxy({},{get:(t,k)=>(...a)=>{__c.push(k+':'+a.join(','));
   // Whisper and summaries (2.11)
   check(await vis('button:has-text("SUMMARY")') && !await vis('button:has-text("MAKE TEXT")') && !await vis('button:has-text("TEXT AGAIN")'), 'SUMMARY on a recording with text; no MAKE TEXT without a Whisper model');
   await pg.click('button:has-text("SUMMARY")'); check((await calls()).includes('summarise:2026-11-03_16-10-00_DRED-small.dred'), 'SUMMARY asks for a summary');
+  check(await vis('#wgo') && (await pg.innerText('#size')).startsWith('Version'), 'GET WHISPER and the version on the record screen');
+  await pg.click('#wgo'); check((await calls()).filter(x => x === 'getModel:').length === 1, 'GET WHISPER on the record screen');
+  await set("window.__s={mdl:0.37}"); await wait(); check((await pg.innerText('#wgo')).includes('37%'), 'download progress: ' + await pg.innerText('#wgo'));
+  await set("window.__s={}"); await wait();
   await pg.click('#adv'); check(await vis('#wget') && !await vis('#wdel') && (await pg.innerText('#wsp')).includes("phone's own recognizer"), 'no model: GET WHISPER MODEL offered');
   await pg.click('#wget'); check((await calls()).includes('getModel:'), 'GET WHISPER MODEL');
   check((await pg.innerText('#gst')).startsWith('No key'), 'no key: says no summaries');
   await pg.fill('#gkey', 'AIza-test'); await pg.click('#gsave'); check((await calls()).includes('geminiKey:AIza-test') && await pg.inputValue('#gkey') === '', 'SAVE KEY hands the key over and clears the field');
   await pg.click('#gget'); check((await calls()).includes('keyPage:'), 'GET A KEY');
   await set("window.__s={whisper:'small, 181 MB',gkey:true}"); await wait();
+  check(!await vis('#wgo'), 'no GET WHISPER once the model is in');
   check(!await vis('#wget') && await vis('#wdel') && (await pg.innerText('#wsp')).includes('small, 181 MB') && (await pg.innerText('#gst')).startsWith('Key saved'), 'model and key shown in SETTINGS');
   await pg.click('#wdel'); check((await calls()).includes('dropModel:'), 'REMOVE WHISPER');
   await pg.click('#adv');

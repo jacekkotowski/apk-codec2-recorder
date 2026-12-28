@@ -56,6 +56,7 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
     <div id="clock">00:00</div>
     <div id="size"></div>
     <div id="words" class="m" aria-live="polite"></div>
+    <div id="wrow" hidden><button id="wgo">GET WHISPER (better text, 190 MB, once)</button></div>
     <div class="meter" role="img" aria-label="Recording level: yellow is full, red means the microphone is overloading"><i id="lvl"></i></div>
     <div id="ctl"><button id="pause" hidden>PAUSE</button><button id="recb" aria-label="Record">REC</button></div>
     <div id="opts"><button id="adv">SETTINGS</button></div>
@@ -64,7 +65,7 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
     <div class="ctl2"><label class="sw"><input type="checkbox" id="dn"> Denoise</label><label class="sw"><input type="checkbox" id="va"> Voice activation</label></div>
     <div id="vadrow" hidden><label for="sens">Voice sensitivity <input id="sens" type="range" min="1" max="10" value="5"></label><label for="hold">Hold after speech<select id="hold"><option value="0.5">0.5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option></select></label><div class="vm"><i id="vm"></i><b id="vt"></b></div></div>
     <label for="txl">Text while recording<select id="txl"><option value="auto">Polish or English</option><option value="pl-PL">Polish</option><option value="en-US">English</option><option value="off">Off</option></select></label>
-    <div id="wsp" class="m"></div><div class="ctl2"><button id="wget">GET WHISPER MODEL (190 MB)</button><button id="wdel" hidden>REMOVE WHISPER</button></div>
+    <div id="wsp" class="m"></div><div class="ctl2"><button id="wget">GET WHISPER (190 MB)</button><button id="wdel" hidden>REMOVE WHISPER</button></div>
     <label for="gkey">Gemini API key, for meeting summaries<input id="gkey" type="password" autocomplete="off" placeholder="paste the key here"></label>
     <div class="ctl2"><button id="gsave">SAVE KEY</button><button id="gget">GET A KEY</button></div><div id="gst" class="m"></div>
     <label for="mic">Microphone<select id="mic"></select></label>
@@ -291,8 +292,11 @@ function tick() {
   const by = s.whisper ? " by Whisper" : " by the phone's recognizer";
   $("words").textContent = s.wbusy && !s.rec ? "Text: " + (s.wstate || "Whisper is writing") + (s.words ? "\nHeard: " + s.words : "")
     : !s.rec ? (tn ? "Text: " + tn + by + " (change in SETTINGS)" : "Text: off (turn on in SETTINGS)") : !tn ? "" : (s.wstate ? "Text: " + s.wstate : "Text: starting") + (s.words ? "\nHeard: " + s.words : "");
-  $("wsp").textContent = s.whisper ? "Whisper model on the phone (" + s.whisper + "): it writes the text, offline." : "Text now comes from the phone's own recognizer. For better text, get the Whisper model once (190 MB, in your browser), then add it with ADD FILE.";
+  $("wsp").textContent = s.whisper ? "Whisper model on the phone (" + s.whisper + "): it writes the text, offline." : "Text now comes from the phone's own recognizer. For better text, press GET WHISPER: the app downloads the model once (190 MB; best on Wi-Fi).";
   $("wget").hidden = !!s.whisper; $("wdel").hidden = !s.whisper;
+  const dl = s.mdl >= 0, wl = dl ? "DOWNLOADING WHISPER " + Math.round(s.mdl * 100) + "% (PRESS TO CANCEL)" : null;
+  $("wrow").hidden = s.rec || !!s.whisper || (!tn && !dl); $("wgo").textContent = wl || "GET WHISPER (better text, 190 MB, once)"; $("wget").textContent = wl || "GET WHISPER (190 MB)";
+  if (!s.rec) $("size").textContent = "Version " + (s.ver || "");
   $("gst").textContent = s.summing ? "Writing a summary…" : s.gkey ? "Key saved. MORE, SUMMARY on a recording with text sends its text (not the sound) to Google." : "No key: no summaries. With a key, the text of a recording (not the sound) goes to Google when you press SUMMARY.";
   if (was.whisper !== s.whisper || was.gkey !== s.gkey) { last = s; render(); }
   $("lvl").style.width = (s.rec ? Math.round(s.level * 100) : 0) + "%"; $("lvl").style.background = s.clip ? "var(--rec)" : s.level > 0.85 ? "var(--amber)" : "var(--play)";
@@ -322,6 +326,7 @@ $("pno").addEventListener("click", () => { pconf = false; render(); });
 $("pyes").addEventListener("click", () => { for (const nm of picking) A.remove(nm); picking = null; pconf = false; refresh(); });
 $("ccan").addEventListener("click", () => A.cancelCompress());
 $("wget").addEventListener("click", () => A.getModel());
+$("wgo").addEventListener("click", () => A.getModel());
 $("wdel").addEventListener("click", () => A.dropModel());
 $("gsave").addEventListener("click", () => { A.geminiKey($("gkey").value); $("gkey").value = ""; });
 $("gget").addEventListener("click", () => A.keyPage());
