@@ -862,3 +862,5 @@ The owner, on 2.10: "I do not see the text functions" (the features stayed hidde
 - SELECT: tap recordings to tick them (also with Space or Enter); ALL (again: none), SHARE (one share sheet for all, `shareMany`), DELETE (asks "YES, DELETE n FOREVER"; the texts go with them), DONE. Only on the RECORD tab.
 - Tests: `node tests/ui_radio.js` (the line, the cleaner screen, ADD FILE, select, share, delete with cancel), `tests/text/run.sh`, the self-test, the build. Not run on a phone.
 - **When the owner tests text again:** read the line under the clock while recording and say what it shows; that names the problem if no words come.
+
+**2026-12-28: no more separate test apps.** The owner: "You are not sending me new versions. It is sabotage", then "Do not do test versions like that I never asked that!!!". The test builds had installed as a second app, "Recorder test", so the owner's Codec2 Recorder stayed 2.9.1 and looked unchanged. 2.10.1 was rebuilt as the normal app (`pl.dyktafon`, versionCode 25, installs over 2.9.1, recordings kept) and is now the only APK in `dist/`. Every later build is delivered the same way (CLAUDE.md rules).
