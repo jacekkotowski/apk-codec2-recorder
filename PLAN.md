@@ -884,3 +884,7 @@ The owner on 2.11: "I do not see it in the app I installed!!! You again mislead 
 ### 2.11.2 (2026-12-28): the screen is a recorder again
 
 The owner on 2.11.1: the GET WHISPER button in the middle of the screen was put there to show off; "It is to be a recording app. There is a button, there is the list of recordings." Removed: every explanatory sentence (the text line now shows only the words heard while recording, or "Writing text…" while Whisper finishes), the version under the clock, the Whisper button on the main screen. SETTINGS: "Text" (language), GET WHISPER (190 MB) with the percentage while it downloads, REMOVE WHISPER, "Gemini key" and SAVE KEY, the version at the bottom. The model downloads by itself at start on an unmetered network, without a message. Page test, self-test, build pass. Not run on a phone.
+
+### 2.11.3 (2026-12-28): declutter
+
+SETTINGS: Compression, Denoise and Voice activation, Text, Microphone, then MORE SETTINGS for the rest (audio source, level, noise sample, the denoise details, Whisper, Gemini key). MORE on a recording: TEXT (or MAKE TEXT with Whisper), SHARE, SAVE WAV, RENAME, DELETE; the text, when open, has SHARE TEXT, SUMMARY, TEXT AGAIN. SAVE .DRED left out: SHARE gives the same file. Page test, self-test, build pass. Not run on a phone. Kanban 0.8.0-beta4 (Whisper for voice notes) was building on CI at the time.
