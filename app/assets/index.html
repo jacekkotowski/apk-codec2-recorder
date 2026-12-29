@@ -167,6 +167,18 @@ function row(r, st) {
     return d;
   }
   const btn = (t, f, c) => { const b = document.createElement("button"); b.textContent = t; if (c) b.className = c; b.addEventListener("click", f); return b; };
+  if (!r.old) { // a tap on the name changes it in place (2.14)
+    n.classList.add("ed"); n.addEventListener("click", () => { if (renaming !== r.name) { renaming = r.name; confirmDel = null; render(); } });
+    if (renaming === r.name) {
+      const i = document.createElement("input"); i.type = "text"; i.id = "newname"; i.setAttribute("aria-label", "New name"); i.value = r.name.replace(/\.dred$/, "");
+      const save = () => { if (i.value.trim() === r.name.replace(/\.dred$/, "")) { renaming = null; render(); return; } if (A.rename(r.name, i.value)) { renaming = null; refresh(); } else say("That name can't be used."); };
+      i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(); } else if (e.key === "Escape") { renaming = null; render(); } });
+      const y = document.createElement("div"); y.className = "a";
+      y.append(btn("SAVE", save), btn("CANCEL", () => { renaming = null; render(); }));
+      n.replaceWith(i); i.after(y);
+      setTimeout(() => { i.focus(); i.select(); }, 0);
+    }
+  }
   if (r.old) { // a Codec 2 file from 2.6 or older: kept and listed, but this version can't play it
     const w = document.createElement("div"); w.className = "m"; w.textContent = "Made by an older version, can't be played here. To keep it, open it in version 2.6 and save it as WAV.";
     const a = document.createElement("div"); a.className = "a";
@@ -196,19 +208,13 @@ function row(r, st) {
     const x = document.createElement("div"); x.className = "a";
     if (r.text) x.append(btn(reading === r.name ? "HIDE TEXT" : "TEXT", () => { reading = reading === r.name ? null : r.name; render(); }));
     else if (st.whisper) x.append(btn("MAKE TEXT", () => { say(""); A.makeText(r.name); }));
-    x.append(btn("SHARE", () => A.share(r.name)), btn("SAVE WAV", () => A.saveWav(r.name)), btn("RENAME", () => { renaming = r.name; render(); }), btn("DELETE", () => { confirmDel = r.name; render(); }, "danger"));
+    x.append(btn("SHARE", () => A.share(r.name)), btn("SAVE WAV", () => A.saveWav(r.name)), btn("DELETE", () => { confirmDel = r.name; render(); }, "danger"));
     d.append(x);
     if (reading === r.name) {
       const t = document.createElement("div"); t.className = "a";
       t.append(btn("SHARE TEXT", () => A.shareText(r.name)), btn("SUMMARY", () => { say(""); A.summarise(r.name); }));
       if (st.whisper) t.append(btn("TEXT AGAIN", () => { say(""); A.makeText(r.name); }));
       const p = document.createElement("div"); p.className = "txt"; p.textContent = A.text(r.name); d.append(t, p);
-    }
-    if (renaming === r.name) {
-      const y = document.createElement("div"); y.className = "a";
-      const i = document.createElement("input"); i.type = "text"; i.id = "newname"; i.setAttribute("aria-label", "New name"); i.value = r.name.replace(/\.dred$/, "");
-      y.append(i, btn("SAVE", () => { if (A.rename(r.name, i.value)) { renaming = null; open = null; refresh(); } else say("That name can't be used."); }));
-      d.append(y);
     }
     if (confirmDel === r.name) {
       const y = document.createElement("div"); y.className = "a";

@@ -82,7 +82,8 @@ window.Android=new Proxy({},{get:(t,k)=>(...a)=>{__c.push(k+':'+a.join(','));
   check((await pg.innerText('#words')) === 'Writing text…', 'after recording, Whisper still writing: ' + await pg.innerText('#words'));
   await set("window.__s={}"); await wait();
   await pg.click('button:has-text("HIDE TEXT")');
-  await pg.click('button:has-text("RENAME")'); check(await pg.inputValue('#newname') === '2026-11-03_16-10-00_DRED-small', 'rename shows the name without .dred');
+  await pg.click('#list .n.ed >> nth=0'); check(await pg.inputValue('#newname') === '2026-11-03_16-10-00_DRED-small', 'a tap on the name shows it without .dred, to change');
+  await pg.fill('#newname', 'Spotkanie'); await pg.press('#newname', 'Enter'); check((await calls()).includes('rename:2026-11-03_16-10-00_DRED-small.dred,Spotkanie'), 'Enter saves the new name');
   // Files tab
   await pg.click('#tabs button[data-t=files]'); await pg.waitForTimeout(100);
   check(await vis('#frx') && !await vis('#recb') && !await vis('#cmp'), 'files tab');

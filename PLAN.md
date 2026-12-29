@@ -900,3 +900,7 @@ A 1x1 home-screen widget, a red REC button (`RecWidget`, `res/layout/widget_rec.
 ### 2.13 (2026-12-29): discreet recording
 
 The owner asked that recording not catch the eye, yet stay unambiguous for him. One short buzz when recording starts, two when it stops; while recording, STOP and PAUSE are dark grey, the clock smaller and grey with a small red dot that blinks once every 4 s, the level bar 3 px and grey (red still on overload); notifications say only "Codec2 Recorder". Android's green microphone dot stays (the system shows it). The REC widget is now a dark circle with a thin grey ring and a small dark-red dot, no text. UI test, self-test, build pass; not run on a phone.
+
+### 2.14 (2026-12-29): rename by tapping the name
+
+The owner: change a recording's name "with a finger". A tap on the name turns it into a text field with SAVE and CANCEL (Enter saves); RENAME is gone from MORE. UI test, self-test, build pass; not run on a phone. Open: the owner found Polish text "weird"; which engine and setting made it is being asked.

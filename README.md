@@ -1,6 +1,6 @@
 # Codec2 Recorder
 
-Offline Android dictaphone and radio voice tool. Package `pl.dyktafon`, current version **2.13**.
+Offline Android dictaphone and radio voice tool. Package `pl.dyktafon`, current version **2.14**.
 
 - **Record** speech at 2 to 10 kB per minute. From 2.7 the coder is DRED, the neural speech coder inside the Opus library; up to 2.6 it was Codec 2. Voice chain: rumble cut, denoiser with noise sample, gate, treble and consonant lift, leveler, compressor, look-ahead limiter. It also compresses existing audio files.
 - **Send files through an SSB radio by sound alone.** The phone's speaker plays into the radio's microphone; on the other side a phone's microphone listens to the radio's speaker. Recordings, text, small pictures, anything up to 100 kB. FreeDV data modes with LDPC error correction, plus repair frames so a one-way broadcast survives lost frames.
@@ -29,7 +29,7 @@ Recording settings were confirmed on the owner's phone in 2.4, for Codec 2. **DR
 
 ## Download
 
-[`dist/Codec2Recorder-2.13.apk`](dist/Codec2Recorder-2.13.apk), signed with the project key, installs over 2.11 and earlier and keeps your recordings. Android will ask to allow installing from this source. Not run on a phone yet. If you have the separate "Recorder test" app, share or save any recordings you want from it, then uninstall it: there are no separate test apps any more.
+[`dist/Codec2Recorder-2.14.apk`](dist/Codec2Recorder-2.14.apk), signed with the project key, installs over 2.11 and earlier and keeps your recordings. Android will ask to allow installing from this source. Not run on a phone yet. If you have the separate "Recorder test" app, share or save any recordings you want from it, then uninstall it: there are no separate test apps any more.
 
 New in 2.11: **text by Whisper**, offline on the phone, while you record (text comes a few seconds after a phrase; if the phone falls behind, it finishes after you stop), Polish or English, chosen for each stretch. Whisper's model is not in the app: the app downloads it by itself on Wi-Fi (190 MB, once), or press GET WHISPER in SETTINGS. Without it, text comes from the phone's own recognizer as before. MORE, MAKE TEXT writes text for a recording you already have. **Meeting summaries**: MORE, SUMMARY on a recording with text sends its text (never the sound) to Google's Gemini with your own API key (SETTINGS, GET A KEY), and puts the summary at the top of the text: what it was about, key points, decisions, action items, open questions. New in 2.10.1: a cleaner screen (compression, Denoise and Voice activation moved into SETTINGS; one ADD FILE button imports a .dred file or compresses any other sound), SELECT to share or delete several recordings at once, and a line under the clock that always says what the text feature is doing. **Text while recording:** the phone's own offline speech recognizer writes what it hears, Polish or English, into a text file beside each recording (MORE, TEXT, SHARE TEXT); the last words show under the clock while recording. SETTINGS, "Text while recording": Polish or English (the phone picks, Android 14 and newer), Polish, English, or Off. The sound never leaves the phone: only the on-device recognizer is used, and a missing language is downloaded by the phone for later recordings. Needs Android 13 or newer. Not run on a phone.
 
