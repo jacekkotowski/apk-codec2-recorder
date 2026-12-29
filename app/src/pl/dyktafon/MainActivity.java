@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
         File wm0 = WhisperLib.model(getFilesDir());
         if (wm0.exists() && !RecService.running && !Scribe.busy() && WhisperLib.load()) Scribe.resume(WhisperLib.shared(wm0.getPath()));
         android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
-        if (!WhisperLib.model(getFilesDir()).exists() && cm != null && cm.getActiveNetwork() != null && !cm.isActiveNetworkMetered()) downloadModel();
+        if (!WhisperLib.target(getFilesDir()).exists() && cm != null && cm.getActiveNetwork() != null && !cm.isActiveNetworkMetered()) downloadModel();
     }
 
     private void startRecording(String levelName, boolean dn, boolean va) {
@@ -418,11 +418,12 @@ public class MainActivity extends Activity {
 
     /** Keeps a Whisper model added with ADD FILE (2.11) as the app's model; the old one goes when the new one is in. */
     private void addModel(byte[] h, InputStream in) throws java.io.IOException {
-        File m = WhisperLib.model(getFilesDir()), tmp = new File(getFilesDir(), "whisper.part");
+        File m = WhisperLib.target(getFilesDir()), tmp = new File(getFilesDir(), "whisper.part");
         notice = "Adding the Whisper model…";
         try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(h); byte[] buf = new byte[1 << 16]; int k; while ((k = in.read(buf)) > 0) o.write(buf, 0, k); }
         if (tmp.length() < (30 << 20)) { tmp.delete(); notice = "That Whisper file is too small to be a model. Download it again."; return; }
         if (!tmp.renameTo(m)) { tmp.delete(); notice = "The Whisper model could not be kept."; return; }
+        new File(getFilesDir(), "whisper.bin").delete();
         notice = "Whisper model added (" + WhisperLib.size(m) + ", " + (m.length() >> 20) + " MB). Recordings now get their text from Whisper.";
     }
 
@@ -434,7 +435,7 @@ public class MainActivity extends Activity {
         if (modelProgress >= 0) { modelStop = true; return; } // a second press cancels
         modelStop = false; modelProgress = 0;
         new Thread(() -> {
-            File m = WhisperLib.model(getFilesDir()), tmp = new File(getFilesDir(), "whisper.part");
+            File m = WhisperLib.target(getFilesDir()), tmp = new File(getFilesDir(), "whisper.part");
             try {
                 java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(WhisperLib.MODEL_URL).openConnection();
                 c.setConnectTimeout(20_000); c.setReadTimeout(60_000); c.setInstanceFollowRedirects(true);
@@ -450,6 +451,7 @@ public class MainActivity extends Activity {
                 byte[] h = new byte[4]; try (FileInputStream in = new FileInputStream(tmp)) { if (in.read(h) != 4) h = new byte[0]; }
                 if (total > 0 && got != total || !WhisperLib.isModel(h)) throw new java.io.IOException("the download was incomplete; press GET WHISPER again");
                 if (!tmp.renameTo(m)) throw new java.io.IOException("the model could not be kept");
+                new File(getFilesDir(), "whisper.bin").delete(); // the small model of 2.11 makes way for turbo (2.15)
             } catch (Exception e) { tmp.delete(); }
             finally { modelProgress = -1; }
         }, "model").start();
@@ -619,7 +621,7 @@ public class MainActivity extends Activity {
         }
         /** Whisper (2.11): the model is downloaded in the browser, then added with ADD FILE. */
         @JavascriptInterface public void getModel() { downloadModel(); }
-        @JavascriptInterface public void dropModel() { WhisperLib.model(getFilesDir()).delete(); notice = "Whisper model removed. Text comes from the phone's recognizer again."; }
+        @JavascriptInterface public void dropModel() { WhisperLib.target(getFilesDir()).delete(); new File(getFilesDir(), "whisper.bin").delete(); notice = "Whisper model removed. Text comes from the phone's recognizer again."; }
         @JavascriptInterface public void makeText(String name) { MainActivity.this.makeText(name); }
         /** Summaries (2.11): the owner's Gemini API key, kept on the phone only. */
         @JavascriptInterface public void geminiKey(String k) { getSharedPreferences("p", 0).edit().putString("gemini", k.trim()).apply(); notice = k.trim().isEmpty() ? "Key removed." : "Key saved. SUMMARY is under MORE on recordings with text."; }

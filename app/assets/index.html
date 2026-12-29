@@ -73,7 +73,7 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
     <div id="lvlrow"><label class="sw"><input type="checkbox" id="auto"> Auto level</label><label for="rl" id="rllab">Rec level <input id="rl" type="range" min="-12" max="36" step="1" value="12"><span id="rlv" class="m"></span></label></div>
     <div id="noise"><button id="samp">SAMPLE NOISE</button><button id="nclr" hidden>CLEAR</button><span id="nst" class="m"></span></div>
     <div id="advp"><label for="st">Denoise strength<select id="st"><option value="0.3">Gentle (keeps consonants best)</option><option value="0.18">Medium</option><option value="0.1">Strong (quietest pauses)</option></select></label><label for="rm">Rumble cut<select id="rm"><option value="120">Light (120 Hz)</option><option value="180">Medium (180 Hz)</option><option value="300">Strong (300 Hz)</option></select></label><label for="cp">Compressor<select id="cp"><option value="1">Off</option><option value="2">Light (2:1)</option><option value="3">Medium (3:1)</option><option value="5">Strong (5:1)</option></select></label><label for="ng">Noise gate<select id="ng"><option value="0">Off</option><option value="6">Light (-6 dB in pauses)</option><option value="12">Medium (-12 dB)</option><option value="24">Strong (-24 dB)</option></select></label><label for="cl">Consonant lift<select id="cl"><option value="0">Off</option><option value="4">Light (up to +4 dB)</option><option value="6">Medium (up to +6 dB)</option><option value="10">Strong (up to +10 dB)</option></select></label><label for="tb">Treble boost<select id="tb"><option value="0">Off</option><option value="1">Light (+6 dB)</option><option value="2">Strong (+10 dB)</option></select></label></div>
-    <div class="ctl2"><button id="wget">GET WHISPER (190 MB)</button><button id="wdel" hidden>REMOVE WHISPER</button></div>
+    <div class="ctl2"><button id="wget">GET WHISPER (575 MB)</button><button id="wdel" hidden>REMOVE WHISPER</button></div>
     <label for="gkey">Gemini key<input id="gkey" type="password" autocomplete="off"></label>
     <div class="ctl2"><button id="gsave">SAVE KEY</button></div>
     </div>
@@ -308,7 +308,7 @@ function tick() {
   const tl = $("txl").value, tn = { auto: "Polish or English", "pl-PL": "Polish", "en-US": "English" }[tl];
   $("words").textContent = s.rec && tn ? (s.words || "") : s.wbusy ? "Writing text…" : "";
   $("wget").hidden = !!s.whisper; $("wdel").hidden = !s.whisper;
-  $("wget").textContent = s.mdl >= 0 ? "DOWNLOADING " + Math.round(s.mdl * 100) + "% (CANCEL)" : "GET WHISPER (190 MB)";
+  $("wget").textContent = s.mdl >= 0 ? "DOWNLOADING " + Math.round(s.mdl * 100) + "% (CANCEL)" : "GET WHISPER (575 MB)";
   $("gkey").placeholder = s.gkey ? "saved" : "";
   $("ver").textContent = s.ver || "";
   if (was.whisper !== s.whisper || was.gkey !== s.gkey) { last = s; render(); }

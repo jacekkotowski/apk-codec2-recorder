@@ -36,6 +36,9 @@ final class Scribe {
     private int len, frames, speech, quiet, heard; private double start, floor = -1;
     private final short[][] lead = new short[LEAD][FRAME]; private int leadW, leadN;
     private String promptPl = "", promptEn = "";
+    // "Polish or English" (2.15): the language found is kept for the stretches after it, and found again only every 5th long stretch,
+    // so a short or unclear stretch is not written as English, and Whisper does not pay twice (finding the language costs a pass)
+    private int cur = 0, found = 0;
     private volatile boolean ended;
 
     Scribe(Engine engine, int lang, File recording, String about) {
@@ -154,7 +157,10 @@ final class Scribe {
         try {
             double b = behind();
             state = b > 3 ? "Whisper is writing text, " + Transcript.time(b) + " of sound waiting" : "Whisper is writing text";
-            String[] r = engine.run(f, f.length, lang, lang == WhisperLib.EN ? promptEn : lang == WhisperLib.PL ? promptPl : null);
+            int use = lang;
+            if (lang == WhisperLib.EITHER && cur != 0 && (f.length < 5 * FS || found % 5 != 0)) use = cur;
+            String[] r = engine.run(f, f.length, use, use == WhisperLib.EN ? promptEn : use == WhisperLib.PL ? promptPl : null);
+            if (lang == WhisperLib.EITHER && r != null) { cur = "en".equals(r[0]) ? WhisperLib.EN : WhisperLib.PL; found++; }
             String text = r == null ? null : clean(r[1]);
             if (text != null) {
                 t.add(at, text); last = text; save();

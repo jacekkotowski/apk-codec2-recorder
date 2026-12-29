@@ -12,15 +12,17 @@ import java.nio.file.Paths;
  */
 final class WhisperLib {
     static final int EITHER = 0, PL = 1, EN = 2;
-    /** The model the SETTINGS link points to: Whisper small, 5-bit, 190 MB, good Polish. */
-    static final String MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin";
+    /** The model the app downloads (2.15): Whisper large-v3 turbo, 5-bit, 575 MB. On Polish FLEURS sentences 4 % of words wrong, small 20 %. */
+    static final String MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin";
     private static String lib; private static Throwable fault;
 
     /** A Whisper model file starts with "lmgg" (the number 0x67676d6c). */
     static boolean isModel(byte[] h) { return h.length >= 4 && h[0] == 'l' && h[1] == 'm' && h[2] == 'g' && h[3] == 'g'; }
 
-    /** The model kept in the app's own folder, added with ADD FILE. */
-    static File model(File filesDir) { return new File(filesDir, "whisper.bin"); }
+    /** The model in use: turbo once it is in (2.15), until then the small one of 2.11 if the phone has it. */
+    static File model(File filesDir) { File t = target(filesDir), old = new File(filesDir, "whisper.bin"); return !t.exists() && old.exists() ? old : t; }
+    /** Where the turbo model is kept; the small one (whisper.bin) is removed when it is in. */
+    static File target(File filesDir) { return new File(filesDir, "whisper-turbo.bin"); }
 
     /** Loads the library once: the faster one on processors with dot-product and half-float instructions. False if it can't load. */
     static synchronized boolean load() {
@@ -42,7 +44,7 @@ final class WhisperLib {
     static int lang(String l) { return "pl-PL".equals(l) ? PL : "en-US".equals(l) ? EN : EITHER; }
 
     /** The model's size by its file: base, small or medium. */
-    static String size(File m) { long mb = m.length() >> 20; return mb < 120 ? "base" : mb < 400 ? "small" : "medium"; }
+    static String size(File m) { long mb = m.length() >> 20; return mb < 120 ? "base" : mb < 400 ? "small" : mb < 530 ? "medium" : "large turbo"; }
 
     static String why() { return fault == null ? "" : fault.getMessage(); }
 

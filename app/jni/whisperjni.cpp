@@ -38,7 +38,7 @@ JNIEXPORT jbyteArray JNICALL Java_pl_dyktafon_WhisperLib_run(JNIEnv * e, jclass,
     if (!use) {
         std::vector<float> probs(whisper_lang_max_id() + 1, 0.0f);
         if (whisper_pcm_to_mel(ctx, a.data(), n, threads) != 0 || whisper_lang_auto_detect(ctx, 0, threads, probs.data()) < 0) use = "pl";
-        else use = probs[whisper_lang_id("en")] > probs[whisper_lang_id("pl")] ? "en" : "pl";
+        else { const float en = probs[whisper_lang_id("en")], pl = probs[whisper_lang_id("pl")]; use = en > 0.7f && en > 2 * pl ? "en" : "pl"; } // English only when clear (2.15)
     }
     std::string pr;
     if (prompt) { const char * c = e->GetStringUTFChars(prompt, nullptr); pr = c; e->ReleaseStringUTFChars(prompt, c); }
