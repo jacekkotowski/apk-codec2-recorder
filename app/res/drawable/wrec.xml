@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-  <solid android:color="#E5484D"/>
-  <stroke android:width="4dp" android:color="#FFFFFF"/>
-</shape>
+<!-- The REC widget, discreet (2.13): a dark circle with a thin grey ring and a small dark-red dot, no text. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+  <path android:fillColor="#5A6470" android:pathData="M32,2a30,30 0 1,0 0.01,0z"/>
+  <path android:fillColor="#2A2F36" android:pathData="M32,4.5a27.5,27.5 0 1,0 0.01,0z"/>
+  <path android:fillColor="#8E2A2E" android:pathData="M32,25a7,7 0 1,0 0.01,0z"/>
+</vector>

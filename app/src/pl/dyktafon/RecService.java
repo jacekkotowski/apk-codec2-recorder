@@ -46,7 +46,7 @@ public class RecService extends Service {
         Intent stop = new Intent(this, RecService.class).setAction("stop");
         PendingIntent ps = PendingIntent.getService(this, 1, stop, PendingIntent.FLAG_IMMUTABLE);
         PendingIntent open = PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(this, CH).setContentTitle("Recording").setContentText("Codec2 Recorder is recording")
+        Notification n = new Notification.Builder(this, CH).setContentTitle("Codec2 Recorder") // discreet (2.13): no "Recording" on the screen
                 .setSmallIcon(R_ic()).setContentIntent(open).setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, "Stop", ps).build()).build();
         try {
@@ -66,10 +66,17 @@ public class RecService extends Service {
             else words = new Words(this, lang, new File(path), when);
         }
         file = path; error = null; running = true; paused = false; secs = 0; bytesWritten = 0; level = 0;
+        buzz(new long[]{0, 70}); // one short buzz: recording (2.13)
         waiting = false; thread = DredLib.thread(() -> loop(q, path, dn, va, source, device, treble, strength, rumble, lift, gate, comp), "rec");
         thread.start();
         return START_NOT_STICKY;
     }
+    /** A short vibration to feel that recording started or stopped without looking (2.13). */
+    private void buzz(long[] pattern) {
+        try { android.os.Vibrator v = getSystemService(android.os.Vibrator.class); if (v != null && v.hasVibrator()) v.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1)); }
+        catch (Exception ignored) {}
+    }
+
     private int R_ic() { return getResources().getIdentifier("ic", "drawable", getPackageName()); }
 
     /** Bluetooth mics use Android's call audio path. Returns the device to record from, or null to use the normal route. */
@@ -153,9 +160,10 @@ public class RecService extends Service {
             try { unroute(this, target); } catch (Exception ignored) {}
             if (r != null) r.close();
             running = false; level = 0; waiting = false; sampling = false;
+            buzz(new long[]{0, 70, 120, 70}); // two: stopped
             final Words w = words; if (w != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(w::end);
             if (scribe != null) { // Whisper writes what is still waiting; the notification stays until it is done, so Android keeps the app (2.11.4)
-                try { getSystemService(NotificationManager.class).notify(1, new Notification.Builder(this, CH).setContentTitle("Writing the text").setContentText("Codec2 Recorder is writing the text of the recording").setSmallIcon(R_ic()).setOngoing(true).build()); } catch (Exception ignored) {}
+                try { getSystemService(NotificationManager.class).notify(1, new Notification.Builder(this, CH).setContentTitle("Codec2 Recorder").setSmallIcon(R_ic()).setOngoing(true).build()); } catch (Exception ignored) {}
                 final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
                 scribe.end(() -> h.post(() -> { if (!running) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); } }));
             } else { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); }

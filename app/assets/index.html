@@ -17,7 +17,9 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:16px/1.
 button{font:inherit;font-weight:600;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 12px}
 button:active{background:var(--line)}button:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
 #recb{width:84px;height:84px;border-radius:50%;background:var(--rec);border:5px solid var(--fg);color:#fff;font-size:15px;font-weight:800;padding:0}
-#recb.on{border-radius:14px;width:76px;height:76px;margin:4px}
+#recb.on{border-radius:14px;width:76px;height:76px;margin:4px;background:#2a3340;border:2px solid var(--line);color:var(--dim);font-size:13px}
+#pause{color:var(--dim);border-color:var(--line);background:#2a3340}#clock.on{font-size:28px;color:var(--dim)}#rdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--rec);margin-left:8px;vertical-align:middle;opacity:0}#clock.on #rdot{animation:blink 4s infinite}
+@keyframes blink{0%,88%,100%{opacity:0}92%,96%{opacity:1}}.meter.on{height:3px}
 #pause{width:92px}
 label{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:14px}
 select{flex:1;min-width:0;min-height:44px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 6px}
@@ -53,7 +55,7 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
 <div id="app">
   <div id="tabs"><button data-t="deck" class="on">RECORD</button><button data-t="live">RADE</button><button data-t="files">FILES</button><button data-t="test">TEST</button></div>
   <div id="deck" class="deck">
-    <div id="clock">00:00</div>
+    <div id="clock"><span id="ct">00:00</span><span id="rdot"></span></div>
     <div id="size"></div>
     <div id="words" class="m" aria-live="polite"></div>
     <div class="meter" role="img" aria-label="Recording level: yellow is full, red means the microphone is overloading"><i id="lvl"></i></div>
@@ -294,8 +296,8 @@ function tick() {
   $("cbar").hidden = s.comp < 0; if (s.comp >= 0) { $("cpi").style.width = s.comp * 100 + "%"; $("cpt").textContent = Math.round(s.comp * 100) + "%"; }
   if (s.msg) { say(s.msg); refresh(); }
   if (s.radio) radioTick(s.radio);
-  $("clock").textContent = fmt(s.secs && s.rec ? s.secs : 0);
-  $("clock").style.color = s.rec ? "var(--rec)" : "var(--fg)";
+  $("ct").textContent = fmt(s.secs && s.rec ? s.secs : 0);
+  $("clock").classList.toggle("on", !!s.rec); // discreet while recording (2.13): small grey clock, a red dot now and then
   $("size").textContent = s.rec ? (s.paused ? "PAUSED · " : s.waiting ? "WAITING FOR VOICE · " : "") + kb(s.bytes) + " · gain " + (20 * Math.log10(Math.max(s.gain, 0.01))).toFixed(0) + " dB" + (s.routed ? " · " + s.routed : "") : "";
   const tl = $("txl").value, tn = { auto: "Polish or English", "pl-PL": "Polish", "en-US": "English" }[tl];
   $("words").textContent = s.rec && tn ? (s.words || "") : s.wbusy ? "Writing text…" : "";
@@ -304,7 +306,7 @@ function tick() {
   $("gkey").placeholder = s.gkey ? "saved" : "";
   $("ver").textContent = s.ver || "";
   if (was.whisper !== s.whisper || was.gkey !== s.gkey) { last = s; render(); }
-  $("lvl").style.width = (s.rec ? Math.round(s.level * 100) : 0) + "%"; $("lvl").style.background = s.clip ? "var(--rec)" : s.level > 0.85 ? "var(--amber)" : "var(--play)";
+  $("lvl").style.width = (s.rec ? Math.round(s.level * 100) : 0) + "%"; $("lvl").style.background = s.clip ? "var(--rec)" : s.rec ? "#6b7685" : s.level > 0.85 ? "var(--amber)" : "var(--play)"; $("lvl").parentNode.classList.toggle("on", !!s.rec);
   const b = $("recb"); b.textContent = s.rec ? "STOP" : "REC"; b.classList.toggle("on", s.rec);
   $("pause").hidden = !s.rec; $("pause").textContent = s.paused ? "RESUME" : "PAUSE"; paused = s.paused;
   $("samp").disabled = s.sampling; $("samp").textContent = s.sampling ? "SAMPLING…" : "SAMPLE NOISE"; $("nclr").hidden = !s.hasNoise || s.sampling;

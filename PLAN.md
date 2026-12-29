@@ -896,3 +896,7 @@ The owner asked whether the buffer holds when Whisper falls behind. It never dro
 ### 2.12 (2026-12-28): emergency recording widget
 
 A 1x1 home-screen widget, a red REC button (`RecWidget`, `res/layout/widget_rec.xml`). One tap opens the app and starts recording at once with the current settings (`MainActivity.quickRec`, page `quickRec()`); a tap while recording only opens the app, so it can't stop a recording by accident. Page check (widget start presses REC), UI test, self-test, build pass; no emulator here, not run on a phone.
+
+### 2.13 (2026-12-29): discreet recording
+
+The owner asked that recording not catch the eye, yet stay unambiguous for him. One short buzz when recording starts, two when it stops; while recording, STOP and PAUSE are dark grey, the clock smaller and grey with a small red dot that blinks once every 4 s, the level bar 3 px and grey (red still on overload); notifications say only "Codec2 Recorder". Android's green microphone dot stays (the system shows it). The REC widget is now a dark circle with a thin grey ring and a small dark-red dot, no text. UI test, self-test, build pass; not run on a phone.
