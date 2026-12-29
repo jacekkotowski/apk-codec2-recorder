@@ -908,3 +908,7 @@ The owner: change a recording's name "with a finger". A tap on the name turns it
 ### 2.15 (2026-12-29): Whisper large-v3 turbo, Polish first
 
 The owner: Polish text was weird, English sentences and wrong words. Measured on 16 Polish sentences of FLEURS (150 s of read speech) through the app's own JNI on 4 cores: small 20 % of words wrong, medium 5.8 %, large-v3 turbo 4.1 % at about 5 times the time of small (clips padded to 30 s; the app's long stretches cost less per second). The owner chose turbo (575 MB, downloads by itself on Wi-Fi; the small model is used until it is in). English sentences: in "Polish or English" English is taken only when Whisper is clearly sure, and the language found is kept for later stretches (checked again every 5th long one), which also halves the work. Text tests with turbo (jfk.wav exact), UI test, self-test, build pass. Not run on a phone; speed and battery of turbo on the owner's phone unknown. Kanban keeps small.
+
+### 2.15.1 (2026-12-29): the turbo download shows
+
+The owner saw nothing on the button: with the small model on the phone GET WHISPER was hidden, so the quiet download had no visible progress. The button now stays in MORE SETTINGS until turbo is in and shows DOWNLOADING n%. UI test, self-test, build pass; not run on a phone.

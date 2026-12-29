@@ -307,7 +307,7 @@ function tick() {
   $("size").textContent = s.rec ? (s.paused ? "PAUSED · " : s.waiting ? "WAITING FOR VOICE · " : "") + kb(s.bytes) + " · gain " + (20 * Math.log10(Math.max(s.gain, 0.01))).toFixed(0) + " dB" + (s.routed ? " · " + s.routed : "") : "";
   const tl = $("txl").value, tn = { auto: "Polish or English", "pl-PL": "Polish", "en-US": "English" }[tl];
   $("words").textContent = s.rec && tn ? (s.words || "") : s.wbusy ? "Writing text…" : "";
-  $("wget").hidden = !!s.whisper; $("wdel").hidden = !s.whisper;
+  $("wget").hidden = !!s.turbo && !(s.mdl >= 0); $("wdel").hidden = !s.whisper; // shown until turbo is in, with its progress (2.15.1)
   $("wget").textContent = s.mdl >= 0 ? "DOWNLOADING " + Math.round(s.mdl * 100) + "% (CANCEL)" : "GET WHISPER (575 MB)";
   $("gkey").placeholder = s.gkey ? "saved" : "";
   $("ver").textContent = s.ver || "";

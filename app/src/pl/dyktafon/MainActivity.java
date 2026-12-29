@@ -537,7 +537,7 @@ public class MainActivity extends Activity {
             s.append(",\"words\":").append(wl == null ? "null" : jq(wl)).append(",\"wstate\":").append(ws == null ? "null" : jq(ws));
             File wm = WhisperLib.model(getFilesDir());
             s.append(",\"wbusy\":").append(Scribe.busy() || making).append(",\"whisper\":").append(wm.exists() ? jq(WhisperLib.size(wm) + ", " + (wm.length() >> 20) + " MB") : "null")
-             .append(",\"mdl\":").append(modelProgress).append(",\"ver\":").append(jq(version()))
+             .append(",\"turbo\":").append(WhisperLib.target(getFilesDir()).exists()).append(",\"mdl\":").append(modelProgress).append(",\"ver\":").append(jq(version()))
              .append(",\"gkey\":").append(!getSharedPreferences("p", 0).getString("gemini", "").isEmpty()).append(",\"summing\":").append(summing);
             s.append(",\"sampling\":").append(idleSampling || RecService.sampling || RecService.sampleReq).append(",\"hasNoise\":").append(noiseFile(MainActivity.this).exists());
             String re = RadioService.error; RadioService.error = null; String rnote = RadioService.notice; RadioService.notice = null;
