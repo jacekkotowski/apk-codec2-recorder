@@ -912,3 +912,7 @@ The owner: Polish text was weird, English sentences and wrong words. Measured on
 ### 2.15.1 (2026-12-29): the turbo download shows
 
 The owner saw nothing on the button: with the small model on the phone GET WHISPER was hidden, so the quiet download had no visible progress. The button now stays in MORE SETTINGS until turbo is in and shows DOWNLOADING n%. UI test, self-test, build pass; not run on a phone.
+
+### 2.15.2 (2026-12-29): short words with pauses
+
+On the owner's phone (first check of turbo): counting to ten gave no text while recording; MAKE TEXT afterwards worked. Each number had under 0.6 s of speech before a pause, and Scribe dropped each such stretch. Short words are now gathered until there is 0.6 s of speech; a stretch is written if it has 0.32 s of speech. Text tests (with a counting check), UI test, self-test, build pass; not yet run on a phone.

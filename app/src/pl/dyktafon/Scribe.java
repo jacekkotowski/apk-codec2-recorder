@@ -20,7 +20,9 @@ final class Scribe {
 
     static final int FS = 16000, FRAME = 640;
     private static final int MAX = 28 * FS, BUSY_LEN = 20 * FS, LEAD = 8; // 28 s at most; 20 s when behind; 0.32 s kept before speech
-    private static final int PAUSE = 15, END_PAUSE = 75, KEEP_QUIET = 38, MIN_SPEECH = 15; // in 40 ms frames: 0.6 s, 3 s, 1.5 s, 0.6 s
+    private static final int PAUSE = 15, END_PAUSE = 75, KEEP_QUIET = 38, MIN_SPEECH = 15, MIN_KEEP = 8; // in 40 ms frames: 0.6 s, 3 s, 1.5 s, 0.6 s, 0.32 s
+    // 2.15.2: short words with pauses between them ("one... two... three") are gathered until there is 0.6 s of speech, not dropped one by one;
+    // a stretch is written if it has 0.32 s of speech (a click or a cough has less)
     private static final ExecutorService worker = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(null, r, "scribe", 8 << 20); t.setDaemon(true); return t; });
     private static final AtomicLong waiting = new AtomicLong(); // samples handed over and not yet written
     private static final AtomicInteger open = new AtomicInteger();
@@ -72,7 +74,7 @@ final class Scribe {
         if (voice || quiet <= KEEP_QUIET) { System.arraycopy(pcm, 0, buf, len, n); len += n; db[frames++] = voice ? d : 0; } // long quiet is not kept
         boolean behind = busy();
         if (len >= MAX) cutQuietest();
-        else if (quiet >= END_PAUSE || quiet >= PAUSE && (!behind || len >= BUSY_LEN)) cut(len);
+        else if (quiet >= END_PAUSE || quiet >= PAUSE && speech >= MIN_SPEECH && (!behind || len >= BUSY_LEN)) cut(len);
     }
 
     /** The stretch is full in the middle of speech: cut at the quietest moment of its last 4 s and carry the rest over. */
@@ -87,7 +89,7 @@ final class Scribe {
 
     private void cut(int n) {
         int keep = Math.min(n, len - Math.max(0, Math.min(quiet, KEEP_QUIET) - 8) * FRAME); // trailing quiet (as kept) down to 0.32 s
-        if (speech >= MIN_SPEECH && keep > 0) {
+        if (speech >= MIN_KEEP && keep > 0) {
             final File f = spill(file.getPath(), start, lang, buf, keep);
             waiting.addAndGet(keep);
             final int k = keep;

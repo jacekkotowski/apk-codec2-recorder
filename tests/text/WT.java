@@ -58,6 +58,9 @@ final class WT {
         ok("no stretch over 28 s", max);
         ok("no stretch of silence alone", loud);
         ok("all speech given, silence mostly left out: " + Math.round(sum) + " s", sum > 45 && sum < 50);
+        double[][] count = new double[20][]; for (int i = 0; i < 20; i += 2) { count[i] = new double[]{0.4, 1}; count[i + 1] = new double[]{0.8, 0}; } // "one... two..." to ten
+        List<double[]> cg = run(new Fake(0), dir, "counting", count); double cs = 0; for (double[] x : cg) cs += x[0];
+        ok("counting to ten, short words with pauses, is written: " + cg.size() + " stretches, " + Math.round(cs) + " s", cg.size() >= 1 && cs > 8);
         String md = new String(Files.readAllBytes(new File(dir, "phrases.md").toPath()), "UTF-8");
         ok("text saved with the times of the phrases: " + md.replace("\n", "|"), md.contains("[0:01] słowa 1") && md.contains("[0:05] słowa 2") && md.contains("[0:12] słowa 3"));
 
