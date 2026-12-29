@@ -916,3 +916,15 @@ The owner saw nothing on the button: with the small model on the phone GET WHISP
 ### 2.15.2 (2026-12-29): short words with pauses
 
 On the owner's phone (first check of turbo): counting to ten gave no text while recording; MAKE TEXT afterwards worked. Each number had under 0.6 s of speech before a pause, and Scribe dropped each such stretch. Short words are now gathered until there is 0.6 s of speech; a stretch is written if it has 0.32 s of speech. Text tests (with a counting check), UI test, self-test, build pass; not yet run on a phone.
+
+### Whisper: raw sound or the app's chain? (2026-12-29, measured)
+
+The owner asked whether Whisper should hear the sound after the chain (denoise, level, consonant lift, as in QuickFilm; the Recorder's VoiceChain already has the same consonant lift). Measured on a computer: the 16 Polish FLEURS sentences with MS-SNSD noise (Cafe_1 at 5 dB SNR, -30 dBFS; Office_1 at 10 dB SNR, -45 dBFS, a quiet speaker), through `tests/dred/RP.java` (defaults of the page), Whisper large-v3 turbo through the app's JNI, words wrong:
+
+| | cafe | office |
+|---|---|---|
+| raw (as now) | 10.3 % | 3.4 % |
+| chain, Denoise on | 14.1 % | 5.8 % |
+| chain, Denoise off | 10.3 % | 5.2 % |
+
+The raw sound is best; the denoiser makes it worse, the rest of the chain does not help. Kept as it is: Whisper hears the raw microphone while recording.
