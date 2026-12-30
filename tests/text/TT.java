@@ -17,9 +17,6 @@ final class TT {
         String md = t.markdown(), s1 = Transcript.withSummary(md, "  Short.  ");
         eq("summary after the first paragraph", "# rec\n\nAbout.\n\n## Summary\n\nShort.\n\n## Text\n\n[0:00] Dzień dobry\n\n[1:05] test one two\n\n", s1);
         eq("a new summary replaces the old one", Transcript.withSummary(md, "Other."), Transcript.withSummary(s1, "Other."));
-        eq("Whisper's non-speech left out", null, Scribe.clean(" [MUZYKA] (applause) ... "));
-        eq("subtitle credits left out", null, Scribe.clean("Napisy stworzone przez społeczność Amara.org"));
-        eq("speech kept, notes taken out", "Dzień dobry, zaczynamy.", Scribe.clean(" Dzień dobry, [śmiech] zaczynamy. "));
         System.out.println(bad == 0 ? "TEXT OK" : bad + " TEXT FAILURES"); System.exit(bad == 0 ? 0 : 1);
     }
 }

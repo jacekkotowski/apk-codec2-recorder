@@ -949,3 +949,16 @@ The owner asked what TinyASR (github.com/dkaraush/tinyasr, Apache 2.0; Rust, C A
 ### 2.16 (2026-12-30): TinyASR in place of Whisper
 
 The owner's "Tak" after the measurement above, models in the APK (his choice: text works at once, no download). Whisper (whisper.cpp, its download, GET/REMOVE WHISPER, the 575 MB file) is gone; Scribe's cutting, spool and resume are unchanged, the engine is `Asr`. Polish model always loaded; the English one when tinylid first hears English (p > 0.7), to keep memory down. Checked on a computer: jfk.wav through the app's JNI and Scribe gives the speech word for word; 16 of 16 Polish FLEURS sentences found as Polish and written with Polish letters; UI test, self-test and build pass. Not run on a phone: speed on the phone, memory, first-start unpacking (77 MB into files/asr/).
+
+### 2.17 (2026-12-30): live words, paragraphs, a tap on a word plays, word hints, a tidier screen
+
+The owner asked for all four TinyASR extras ("Wszystkie"), in the Recorder only, hints from "the recording's name plus a list"; and "lepiej rozplanuj interfejs... wysokość przycisków mniejsza. Declutter".
+
+- `Text` replaces `Scribe` here. While recording: a live TinyASR session (low CPU, 0.17× real time on one Xeon thread) shows the words as they come and writes committed words to name.md at once; the raw sound goes to `files/scribe/<id>.snd` with each 40 ms piece's time in the recording (so pauses voice activation left out keep their times), its note in `<id>.txm`. After STOP: one full pass over that file (file mode, beam 4, paragraphs by tinypar) writes name.md again and `name.words` (`[[seconds,"word"],...]`, `"\n\n"` a new paragraph), then the files go. The notification stays until then. A closed app's leftovers get the full pass at the next start; Whisper's `.pcm` leftovers are deleted. Language: tinylid on the first 5 to 30 s of speech; then one language for the recording (TinyASR has one language a session).
+- MAKE TEXT / TEXT AGAIN: the same full pass from the decoded recording, with a percentage on the record screen.
+- Word hints: TinyASR's context (title, caption) gets the recording's name when it was given one (not the date name) and the "Names and words" field in MORE SETTINGS.
+- The text opens as paragraphs, each with its time; a tap on a word or a time plays the recording from 0.3 s before it (`playAt`). Text made before 2.17 shows as it was.
+- Screen: buttons 38 px (list 32), REC 72 px, clock 40 px, empty lines under the clock hidden; each recording is one row, name and details left, PLAY and MORE right.
+- Measured through the app's own path (`Text`, JNI, models) on the cafe stream: 9.3 % words wrong, Polish found by itself, 3 paragraphs over 150 s; jfk.wav live and full pass right, word times in the recording.
+- Kanban keeps its 2.16 `asrjni.c` API (its `Scribe`); the Recorder's native API changed (`open` with tinypar, `detect`, `live*`, `file*`).
+- **Not run on a phone:** speed of the live session beside recording, battery over an hour, a tap on a word.

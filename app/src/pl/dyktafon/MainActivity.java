@@ -143,9 +143,9 @@ public class MainActivity extends Activity {
         SelfTestRun.restore(this);
         new File(getFilesDir(), "noise.bin").delete(); // 2.6's 8 kHz noise sample
         web.loadUrl("file:///android_asset/index.html");
-        Scribe.spool = new File(getFilesDir(), "scribe"); // stretches a closed app left behind are written now (2.11.4)
+        Text.spool = new File(getFilesDir(), "scribe"); // sound a closed app left behind is written now (2.11.4, 2.17)
         Asr.dropWhisper(getFilesDir()); // 2.16: TinyASR, in the APK, in place of Whisper's downloaded model
-        if (!RecService.running && !Scribe.busy() && Asr.load()) Scribe.resume(asr(this));
+        if (!RecService.running && !Text.busy() && Asr.load()) Text.resume(asr(this));
     }
 
     private void startRecording(String levelName, boolean dn, boolean va) {
@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
         if (q < 0) { q = Dred.DEFAULT_Q; levelName = Dred.nameOf(q); }
         stopPlayback();
         String stamp = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date());
-        Intent i = new Intent(this, RecService.class).putExtra("denoise", dn).putExtra("vad", va).putExtra("source", source).putExtra("device", device).putExtra("treble", treble).putExtra("floor", floorGain).putExtra("lift", liftDb).putExtra("rumble", rumbleHz).putExtra("gate", gateDb).putExtra("comp", compRatio).putExtra("q", q).putExtra("lang", lang).putExtra("path", new File(dir(this), stamp + "_DRED-" + levelName + ".dred").getPath());
+        Intent i = new Intent(this, RecService.class).putExtra("denoise", dn).putExtra("vad", va).putExtra("source", source).putExtra("device", device).putExtra("treble", treble).putExtra("floor", floorGain).putExtra("lift", liftDb).putExtra("rumble", rumbleHz).putExtra("gate", gateDb).putExtra("comp", compRatio).putExtra("q", q).putExtra("lang", lang).putExtra("words", textWords).putExtra("path", new File(dir(this), stamp + "_DRED-" + levelName + ".dred").getPath());
         try { startForegroundService(i); } catch (Exception e) { notice = "Can't start recording: " + e.getMessage(); }
     }
 
@@ -418,7 +418,7 @@ public class MainActivity extends Activity {
     /** TinyASR's models (2.16): in the APK, unpacked into files/asr/ when first needed. */
     static Asr.Model asr(android.content.Context c) { android.content.Context a = c.getApplicationContext(); return Asr.shared(new File(a.getFilesDir(), "asr"), n -> a.getAssets().open(n)); }
 
-    /** Text for a recording already made (2.11; TinyASR since 2.16): decoded block by block, fed to Scribe no faster than it writes. */
+    /** Text for a recording already made (2.11; one full TinyASR pass with paragraphs and word times since 2.17): decoded block by block. */
     private void makeText(String name) {
         File f = named(name);
         if (making) { notice = "Text is being made for another recording."; return; }
@@ -429,20 +429,22 @@ public class MainActivity extends Activity {
         DredLib.thread(() -> {
             try (RandomAccessFile in = new RandomAccessFile(f, "r"); DredLib.Player p = new DredLib.Player()) {
                 Dred.Index x = Dred.Index.of(f);
-                Scribe sc = new Scribe(asr(MainActivity.this), Asr.lang(l), f, "Text by TinyASR, offline on the phone (" + Words.name(l) + "), made " + new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date()) + " from the recording; times are where each part began.");
-                byte[] bits = new byte[Dred.MAX_BLOCK]; Limiter lim = new Limiter(31000, 128, Dred.FS); short[] fr = new short[Scribe.FRAME];
+                Text.Pass pass = new Text.Pass(asr(MainActivity.this), Asr.lang(l), Text.hint(name), textWords);
+                byte[] bits = new byte[Dred.MAX_BLOCK]; Limiter lim = new Limiter(31000, 128, Dred.FS); short[] fr = new short[Text.FRAME];
                 for (int i = 0; i < x.blocks; i++) {
-                    while (Scribe.behind() > 60) Thread.sleep(200); // a minute of sound waiting at most
                     int n = p.block(bits, x.read(in, i, bits)); boost(p.pcm, n, lim);
-                    for (int k = 0; k + Scribe.FRAME <= n; k += Scribe.FRAME) { System.arraycopy(p.pcm, k, fr, 0, Scribe.FRAME); sc.offer(fr, Scribe.FRAME, i * (double) Dred.BLOCK_SAMPLES / Dred.FS + k / (double) Dred.FS); }
+                    for (int k = 0; k + Text.FRAME <= n; k += Text.FRAME) { System.arraycopy(p.pcm, k, fr, 0, Text.FRAME); pass.push(fr, i * (double) Dred.BLOCK_SAMPLES / Dred.FS + k / (double) Dred.FS); }
+                    makeProgress = (i + 1) / (double) x.blocks;
                 }
-                java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-                sc.end(done::countDown); done.await();
-                notice = sc.parts() > 0 ? "Text made for " + name.replaceAll("\\.dred$", "") : null;
+                String about = "Text by TinyASR, offline on the phone (" + (pass.lang() == Asr.EN ? "English" : "Polish") + "), made " + new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date()) + " from the recording; times are where each part began.";
+                notice = Text.save(f, about, pass.finish()) ? "Text made for " + name.replaceAll("\\.dred$", "") : "No words were heard in " + name.replaceAll("\\.dred$", "") + ".";
             } catch (Exception e) { notice = "Making the text failed: " + e.getMessage(); }
-            finally { making = false; }
+            finally { making = false; makeProgress = -1; }
         }, "maketext").start();
     }
+    private volatile double makeProgress = -1;
+    /** Names and words TinyASR should expect (2.17, MORE SETTINGS), and the recording's own name when it was given one: word hints. */
+    private volatile String textWords = "";
 
     /** A summary of a recording's text by Gemini (2.11), with the owner's key; put at the top of the text file. */
     private void summarise(String name) {
@@ -492,10 +494,10 @@ public class MainActivity extends Activity {
             String rn = RecService.notice; RecService.notice = null;
             String msg = err != null ? err : (rn != null ? rn : n);
             if (msg == null) { msg = Words.note; Words.note = null; }
-            if (msg == null) { msg = Scribe.note; Scribe.note = null; }
-            String wl = Scribe.last != null ? Scribe.last : Words.last, ws = Scribe.state != null ? Scribe.state : Words.state;
+            if (msg == null) { msg = Text.note; Text.note = null; }
+            String wl = Text.last != null ? Text.last : Words.last, ws = Text.state != null ? Text.state : Words.state;
             s.append(",\"words\":").append(wl == null ? "null" : jq(wl)).append(",\"wstate\":").append(ws == null ? "null" : jq(ws));
-            s.append(",\"wbusy\":").append(Scribe.busy() || making).append(",\"asr\":").append(Asr.load()).append(",\"ver\":").append(jq(version()))
+            s.append(",\"wbusy\":").append(Text.busy() || making).append(",\"mk\":").append(makeProgress).append(",\"asr\":").append(Asr.load()).append(",\"ver\":").append(jq(version()))
              .append(",\"gkey\":").append(!getSharedPreferences("p", 0).getString("gemini", "").isEmpty()).append(",\"summing\":").append(summing);
             s.append(",\"sampling\":").append(idleSampling || RecService.sampling || RecService.sampleReq).append(",\"hasNoise\":").append(noiseFile(MainActivity.this).exists());
             String re = RadioService.error; RadioService.error = null; String rnote = RadioService.notice; RadioService.notice = null;
@@ -569,6 +571,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void recLevel(int db) { RecService.gainDbLive = db; }
         /** Text while recording (2.10): Words.OFF, AUTO, PL or EN. */
         @JavascriptInterface public void textLang(String l) { lang = l; }
+        @JavascriptInterface public void textWords(String w) { textWords = w == null ? "" : w.trim(); }
+        /** Each word's time (2.17): name.words, or "" if the recording has none. */
+        @JavascriptInterface public String words(String name) {
+            try { return new String(java.nio.file.Files.readAllBytes(Transcript.wordsOf(named(name)).toPath()), java.nio.charset.StandardCharsets.UTF_8); } catch (Exception e) { return ""; }
+        }
+        /** Plays a recording from a time in it (a tap on a word, 2.17). */
+        @JavascriptInterface public void playAt(String name, double secs) {
+            double d; try { d = Dred.Index.of(named(name)).seconds(); } catch (Exception e) { d = 0; }
+            final double fr = d > 0 ? Math.max(0, Math.min(0.999, (secs - 0.3) / d)) : 0;
+            runOnUiThread(() -> MainActivity.this.play(name, fr));
+        }
         /** The text of a recording, or "" if it has none. */
         @JavascriptInterface public String text(String name) {
             try { return new String(java.nio.file.Files.readAllBytes(Transcript.of(named(name)).toPath()), java.nio.charset.StandardCharsets.UTF_8); } catch (Exception e) { return ""; }
@@ -606,7 +619,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void play(String name) { runOnUiThread(() -> MainActivity.this.play(name, 0)); }
         @JavascriptInterface public void stopPlay() { runOnUiThread(MainActivity.this::stopPlayback); }
         @JavascriptInterface public void seek(double fraction) { seekTo = (long) Math.max(0, Math.floor(fraction * playDur)); }
-        @JavascriptInterface public void remove(String name) { if (name.equals(playName)) stopPlay(); Transcript.of(named(name)).delete(); named(name).delete(); }
+        @JavascriptInterface public void remove(String name) { if (name.equals(playName)) stopPlay(); Transcript.of(named(name)).delete(); Transcript.wordsOf(named(name)).delete(); named(name).delete(); }
         @JavascriptInterface public boolean rename(String name, String to) {
             String clean = to.trim().replaceAll("[^\\p{L}\\p{N} _.-]", "_");
             if (clean.isEmpty()) return false;
@@ -616,6 +629,7 @@ public class MainActivity extends Activity {
             File md = Transcript.of(named(name));
             if (dst.exists() || !named(name).renameTo(dst)) return false;
             if (md.exists()) md.renameTo(Transcript.of(dst));
+            File wf = Transcript.wordsOf(named(name)); if (wf.exists()) wf.renameTo(Transcript.wordsOf(dst));
             return true;
         }
         @JavascriptInterface public void share(String name) {

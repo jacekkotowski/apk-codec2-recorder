@@ -9,25 +9,25 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:16px/1.35 var(--ui);overflow:hidden}
 #app{height:100%;display:flex;flex-direction:column;max-width:720px;margin:auto}
-.deck{flex:none;max-height:72%;overflow-y:auto;padding:14px 16px 12px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
-#clock{font:600 44px/1 var(--mono);font-variant-numeric:tabular-nums;text-align:center}
+.deck{flex:none;position:relative;max-height:72%;overflow-y:auto;padding:10px 16px 10px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+#clock{font:600 40px/1 var(--mono);font-variant-numeric:tabular-nums;text-align:center}
 #size{text-align:center;color:var(--dim);font:13px var(--mono);min-height:18px}
 .meter{height:8px;background:var(--bg);border-radius:2px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--play)}
 #ctl{display:flex;align-items:center;justify-content:center;gap:18px}
-button{font:inherit;font-weight:600;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 12px}
+button{font:inherit;font-weight:600;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;min-height:38px;padding:0 12px}
 button:active{background:var(--line)}button:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
-#recb{width:84px;height:84px;border-radius:50%;background:var(--rec);border:5px solid var(--fg);color:#fff;font-size:15px;font-weight:800;padding:0}
-#recb.on{border-radius:14px;width:76px;height:76px;margin:4px;background:#2a3340;border:2px solid var(--line);color:var(--dim);font-size:13px}
+#recb{width:72px;height:72px;border-radius:50%;background:var(--rec);border:4px solid var(--fg);color:#fff;font-size:14px;font-weight:800;padding:0}
+#recb.on{border-radius:12px;width:64px;height:64px;margin:4px;background:#2a3340;border:2px solid var(--line);color:var(--dim);font-size:13px}
 #pause{color:var(--dim);border-color:var(--line);background:#2a3340}#clock.on{font-size:28px;color:var(--dim)}#rdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--rec);margin-left:8px;vertical-align:middle;opacity:0}#clock.on #rdot{animation:blink 4s infinite}
 @keyframes blink{0%,88%,100%{opacity:0}92%,96%{opacity:1}}.meter.on{height:3px}
 #pause{width:92px}
 label{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:14px}
-select{flex:1;min-width:0;min-height:44px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+select{flex:1;min-width:0;min-height:38px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 6px}
 #opts{display:flex;gap:16px;flex-wrap:wrap}.sw{min-height:40px;color:var(--fg);font-size:15px}.sw input{width:22px;height:22px;accent-color:var(--play)}
 #noise{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#noise button{min-height:40px}
 #lvlrow{display:flex;gap:10px;align-items:center}#rllab{flex:1;min-width:0}#rl{flex:1;min-width:0;width:auto}#rlv{min-width:52px;text-align:right}
 .deck>*{flex:none}
-#tabs{flex:none;display:flex;background:var(--panel)}#tabs button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--dim);min-height:46px}#tabs button.on{color:var(--fg);border-bottom-color:var(--amber)}
+#tabs{flex:none;display:flex;background:var(--panel)}#tabs button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--dim);min-height:40px;font-size:14px}#tabs button.on{color:var(--fg);border-bottom-color:var(--amber)}
 .big{font:600 26px/1.1 var(--mono);text-align:center;min-height:30px}.ctl2{display:flex;gap:8px;flex-wrap:wrap}.ctl2 button{flex:1 1 auto}
 #setp{display:flex;flex-direction:column;gap:10px}
 #ptt{width:120px;height:120px;border-radius:50%;background:var(--bg);border:5px solid var(--fg);font-size:17px;font-weight:800;padding:0}#ptt.on{background:var(--rec);color:#fff}#ptt:disabled{opacity:.35}
@@ -37,11 +37,12 @@ select{flex:1;min-width:0;min-height:44px;font:inherit;color:var(--fg);backgroun
 .vm{position:relative;height:10px;background:var(--bg);border-radius:2px;overflow:hidden}.vm i{display:block;height:100%;width:0;background:var(--amber)}.vm b{position:absolute;top:0;bottom:0;width:2px;background:var(--fg);left:0}
 #msg{padding:8px 16px;color:var(--amber);font-size:14px;overflow-wrap:anywhere}#msg:empty{display:none}
 #bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:10px 16px 4px;color:var(--dim);font-size:14px}#pconf{padding:4px 16px}.r.pk{cursor:pointer;padding:8px 10px;border-radius:4px}.r.on{background:var(--panel);outline:2px solid var(--play);outline-offset:-2px}.ck{font-size:20px;color:var(--play)}
-#bar button{min-height:38px;padding:0 8px;font-size:13px}#cbar{display:flex;align-items:center;gap:8px;padding:4px 16px}#cbar .meter{flex:1}#cbar button{min-height:36px}
-#list{flex:1;overflow-y:auto;padding:4px 16px calc(14px);display:flex;flex-direction:column;gap:8px}
-.r{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+#bar button{min-height:30px;padding:0 8px;font-size:12px}#opts{position:absolute;top:8px;right:12px}#adv{min-height:30px;padding:0 8px;font-size:12px;color:var(--dim)}#cbar{display:flex;align-items:center;gap:8px;padding:4px 16px}#cbar .meter{flex:1}#cbar button{min-height:36px}
+#list{flex:1;overflow-y:auto;padding:2px 16px 14px;display:flex;flex-direction:column;gap:6px}
+.r{border-top:1px solid var(--line);padding-top:6px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:4px;align-items:center}
+.r>*{grid-column:1/-1}.r>.n,.r>.m{grid-column:1}.r>.a.main{grid-column:2;grid-row:1/span 2;flex-wrap:nowrap}.r>.a.main button{flex:none;min-width:58px}
 .n{overflow-wrap:anywhere;font-weight:600}.m{color:var(--dim);font:13px var(--mono);font-variant-numeric:tabular-nums}
-.a{display:flex;gap:6px;flex-wrap:wrap}.a button{flex:1 1 auto;min-height:40px;padding:0 8px;font-size:14px}
+.a{display:flex;gap:6px;flex-wrap:wrap}.a button{flex:1 1 auto;min-height:32px;padding:0 8px;font-size:13px}
 .pl{background:var(--play);color:#10201a;border-color:var(--play)}
 input[type=range]{width:100%;accent-color:var(--play);height:28px}
 input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 8px}
@@ -49,8 +50,10 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
 #empty{color:var(--dim);padding:14px 0}
 #test{max-height:none;flex:1}
 [hidden]{display:none!important}
-#words{white-space:pre-wrap}
-.txt{white-space:pre-wrap;font-size:16px;line-height:1.5;padding:8px 0;user-select:text;-webkit-user-select:text}
+#words{white-space:pre-wrap}#size:empty,#words:empty{display:none}
+.txt{white-space:pre-wrap;font-size:16px;line-height:1.5;padding:4px 0;user-select:text;-webkit-user-select:text}
+.tx{font-size:16px;line-height:1.55;padding:2px 0 6px}.tx p{margin:0 0 10px}.tx .tt{font:12px var(--mono);color:var(--dim);margin-right:6px;cursor:pointer}.tx span.w{cursor:pointer;border-radius:3px}.tx span.w:active,.tx span.w.now{background:var(--line)}
+.tx .sum{white-space:pre-wrap;color:var(--dim);font-size:15px;margin:0 0 10px}
 </style></head><body>
 <div id="app">
   <div id="tabs"><button data-t="deck" class="on">RECORD</button><button data-t="live">RADE</button><button data-t="files">FILES</button><button data-t="test">TEST</button></div>
@@ -73,6 +76,7 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
     <div id="lvlrow"><label class="sw"><input type="checkbox" id="auto"> Auto level</label><label for="rl" id="rllab">Rec level <input id="rl" type="range" min="-12" max="36" step="1" value="12"><span id="rlv" class="m"></span></label></div>
     <div id="noise"><button id="samp">SAMPLE NOISE</button><button id="nclr" hidden>CLEAR</button><span id="nst" class="m"></span></div>
     <div id="advp"><label for="st">Denoise strength<select id="st"><option value="0.3">Gentle (keeps consonants best)</option><option value="0.18">Medium</option><option value="0.1">Strong (quietest pauses)</option></select></label><label for="rm">Rumble cut<select id="rm"><option value="120">Light (120 Hz)</option><option value="180">Medium (180 Hz)</option><option value="300">Strong (300 Hz)</option></select></label><label for="cp">Compressor<select id="cp"><option value="1">Off</option><option value="2">Light (2:1)</option><option value="3">Medium (3:1)</option><option value="5">Strong (5:1)</option></select></label><label for="ng">Noise gate<select id="ng"><option value="0">Off</option><option value="6">Light (-6 dB in pauses)</option><option value="12">Medium (-12 dB)</option><option value="24">Strong (-24 dB)</option></select></label><label for="cl">Consonant lift<select id="cl"><option value="0">Off</option><option value="4">Light (up to +4 dB)</option><option value="6">Medium (up to +6 dB)</option><option value="10">Strong (up to +10 dB)</option></select></label><label for="tb">Treble boost<select id="tb"><option value="0">Off</option><option value="1">Light (+6 dB)</option><option value="2">Strong (+10 dB)</option></select></label></div>
+    <label for="tw">Names and words<input id="tw" type="text" autocomplete="off" spellcheck="false"></label>
     <label for="gkey">Gemini key<input id="gkey" type="password" autocomplete="off"></label>
     <div class="ctl2"><button id="gsave">SAVE KEY</button></div>
     </div>
@@ -129,7 +133,7 @@ const opt = (id, key, dflt) => { const el = $(id); let v = dflt; try { const s =
 opt("dn", "dn", true); opt("va", "va", false);
 const sel = (id, key) => { const el = $(id); try { const s = localStorage.getItem(key); if (s !== null) el.value = s; } catch (e) {} el.addEventListener("change", () => { try { localStorage.setItem(key, el.value); } catch (e) {} sendCfg(); }); };
 function sendCfg() {
-  A.audioConfig(+$("src").value, +$("mic").value, +$("tb").value, +$("st").value, +$("rm").value, +$("cl").value, +$("ng").value, +$("cp").value); A.sensitivity(+$("sens").value); A.hold(+$("hold").value); A.textLang($("txl").value);
+  A.audioConfig(+$("src").value, +$("mic").value, +$("tb").value, +$("st").value, +$("rm").value, +$("cl").value, +$("ng").value, +$("cp").value); A.sensitivity(+$("sens").value); A.hold(+$("hold").value); A.textLang($("txl").value); A.textWords($("tw").value);
   A.recLevel($("auto").checked ? -100 : +$("rl").value);
   $("rl").disabled = $("auto").checked; $("rlv").textContent = $("auto").checked ? "auto" : (+$("rl").value > 0 ? "+" : "") + $("rl").value + " dB";
   $("vt").style.left = (20 - 1.8 * +$("sens").value) / 24 * 100 + "%";
@@ -149,6 +153,7 @@ $("adv").addEventListener("click", () => { $("setp").hidden = !$("setp").hidden;
 $("adv2").addEventListener("click", () => { $("set2").hidden = !$("set2").hidden; $("adv2").textContent = $("set2").hidden ? "MORE SETTINGS" : "FEWER SETTINGS"; });
 $("va").addEventListener("change", () => { $("vadrow").hidden = !$("va").checked; });
 $("vadrow").hidden = !$("va").checked;
+sel("tw", "tw");
 if (A) sendCfg();
 let picking = null, open = null, confirmDel = null, renaming = null, reading = null, items = [], was = { rec: false, play: null }, paused = false;
 
@@ -190,7 +195,7 @@ function row(r, st) {
     }
     return d;
   }
-  const a = document.createElement("div"); a.className = "a";
+  const a = document.createElement("div"); a.className = "a main";
   const playing = st.play === r.name;
   a.append(btn(playing ? "STOP" : "PLAY", () => { playing ? A.stopPlay() : A.play(r.name); }, "pl"));
   if (tab === "files") a.append(btn("SEND " + fmt(est(r)), () => { say(""); A.radioSend(r.name, +$("rmode").value, Math.max(0, +$("rex").value), +$("rex").value < 0); }));
@@ -213,7 +218,7 @@ function row(r, st) {
       const t = document.createElement("div"); t.className = "a";
       t.append(btn("SHARE TEXT", () => A.shareText(r.name)), btn("SUMMARY", () => { say(""); A.summarise(r.name); }));
       if (st.asr) t.append(btn("TEXT AGAIN", () => { say(""); A.makeText(r.name); }));
-      const p = document.createElement("div"); p.className = "txt"; p.textContent = A.text(r.name); d.append(t, p);
+      d.append(t, textView(r.name));
     }
     if (confirmDel === r.name) {
       const y = document.createElement("div"); y.className = "a";
@@ -222,6 +227,25 @@ function row(r, st) {
     }
   }
   return d;
+}
+// The text of a recording (2.17): paragraphs, each with its time; a tap on a word or a time plays the recording from there. Without
+// word times (text made before 2.17) the text file as it is.
+function textView(name) {
+  const md = A.text(name), wj = A.words ? A.words(name) : "", v = document.createElement("div");
+  let ws = null; try { ws = wj ? JSON.parse(wj) : null; } catch (e) { ws = null; }
+  if (!ws || !ws.length) { v.className = "txt"; v.textContent = md; return v; }
+  v.className = "tx";
+  const sm = md.match(/\n## Summary\n\n([\s\S]*?)\n\n## Text\n/); if (sm) { const q = document.createElement("div"); q.className = "sum"; q.textContent = sm[1]; v.append(q); }
+  let p = null, prev = -1;
+  const para = t => { p = document.createElement("p"); const c = document.createElement("span"); c.className = "tt"; c.textContent = fmt(t); c.dataset.t = t; p.append(c); v.append(p); };
+  for (const [t, w] of ws) {
+    if (w === "\n\n") { p = null; continue; }
+    if (w === "\n") { if (p) p.append(document.createElement("br")); continue; }
+    if (!p || t - prev > 8 || p.textContent.length > 900) para(t);
+    const s = document.createElement("span"); s.className = "w"; s.textContent = w; s.dataset.t = t; p.append(s, " "); prev = t;
+  }
+  v.addEventListener("click", e => { const t = e.target.dataset && e.target.dataset.t; if (t !== undefined) A.playAt(name, +t); });
+  return v;
 }
 let tab = "deck";
 // Speeds: name, bytes per frame, seconds per burst of 4 frames (measured), note.
@@ -288,7 +312,7 @@ let last = { play: null, pos: 0, dur: 0 };
 function render() {
   const l = $("list"); l.textContent = "";
   if (picking) for (const n of [...picking]) if (!items.some(r => r.name === n)) picking.delete(n);
-  $("count").textContent = picking ? picking.size + " selected" : "Recordings: " + items.length;
+  $("count").textContent = picking ? picking.size + " selected" : items.length + (items.length === 1 ? " recording" : " recordings");
   for (const x of document.querySelectorAll("#bar .btns")) x.hidden = tab !== "deck" || !!picking;
   $("pick").hidden = !picking; $("pconf").hidden = !picking || !pconf;
   for (const id of ["pshare", "pdel"]) $(id).disabled = !picking || !picking.size;
@@ -305,7 +329,7 @@ function tick() {
   $("clock").classList.toggle("on", !!s.rec); // discreet while recording (2.13): small grey clock, a red dot now and then
   $("size").textContent = s.rec ? (s.paused ? "PAUSED · " : s.waiting ? "WAITING FOR VOICE · " : "") + kb(s.bytes) + " · gain " + (20 * Math.log10(Math.max(s.gain, 0.01))).toFixed(0) + " dB" + (s.routed ? " · " + s.routed : "") : "";
   const tl = $("txl").value, tn = { auto: "Polish or English", "pl-PL": "Polish", "en-US": "English" }[tl];
-  $("words").textContent = s.rec && tn ? (s.words || "") : s.wbusy ? "Writing text…" : "";
+  $("words").textContent = s.rec && tn ? (s.words || "") : s.wbusy ? "Writing text…" + (s.mk >= 0 ? " " + Math.round(s.mk * 100) + "%" : "") : "";
   $("gkey").placeholder = s.gkey ? "saved" : "";
   $("ver").textContent = s.ver || "";
   if (was.asr !== s.asr || was.gkey !== s.gkey) { last = s; render(); }

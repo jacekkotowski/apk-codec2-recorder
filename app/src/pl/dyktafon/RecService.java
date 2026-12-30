@@ -34,7 +34,7 @@ public class RecService extends Service {
     private static final String CH = "rec";
     private Thread thread;
     private Words words; // text while recording (2.10), or null
-    private Scribe scribe; // text with Whisper (2.11) when its model is on the phone, in place of words
+    private Text scribe; // text with TinyASR (2.17; Whisper 2.11 to 2.15), in place of words
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -54,12 +54,12 @@ public class RecService extends Service {
         } catch (Exception e) { error = "Can't record in the background: " + e.getMessage(); stopSelf(); return START_NOT_STICKY; }
         final int q = in.getIntExtra("q", Dred.DEFAULT_Q); final boolean dn = in.getBooleanExtra("denoise", false), va = in.getBooleanExtra("vad", false); final int source = in.getIntExtra("source", MediaRecorder.AudioSource.VOICE_RECOGNITION), device = in.getIntExtra("device", 0), treble = in.getIntExtra("treble", 1); final double strength = in.getDoubleExtra("floor", 0.18), lift = in.getDoubleExtra("lift", 6), gate = in.getDoubleExtra("gate", 12), comp = in.getDoubleExtra("comp", 3); final int rumble = in.getIntExtra("rumble", 180);
         final String path = in.getStringExtra("path");
-        String lang = in.getStringExtra("lang"); words = null; scribe = null; Words.state = Words.OFF.equals(lang) ? null : "starting"; Words.last = null; Scribe.last = null; if (!Scribe.busy()) Scribe.state = null;
+        String lang = in.getStringExtra("lang"); words = null; scribe = null; Words.state = Words.OFF.equals(lang) ? null : "starting"; Words.last = null; Text.last = null; if (!Text.busy()) Text.state = null;
         String when = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(new java.util.Date());
-        Scribe.spool = new File(getFilesDir(), "scribe");
+        Text.spool = new File(getFilesDir(), "scribe");
         if (lang != null && !Words.OFF.equals(lang) && Asr.load()) {
             Words.state = null;
-            scribe = new Scribe(MainActivity.asr(this), Asr.lang(lang), new File(path), "Recorded " + when + ". Text by TinyASR, offline on the phone (" + Words.name(lang) + "); times are where each part began.");
+            scribe = new Text(MainActivity.asr(this), Asr.lang(lang), new File(path), "Recorded " + when + ". Text by TinyASR, offline on the phone (" + Words.name(lang) + "); times are where each part began.", in.getStringExtra("words"));
         } else if (lang != null && !Words.OFF.equals(lang)) {
             String no = Words.cannot(this);
             if (no != null) { notice = no; Words.state = no; }
@@ -162,7 +162,7 @@ public class RecService extends Service {
             running = false; level = 0; waiting = false; sampling = false;
             buzz(new long[]{0, 70, 120, 70}); // two: stopped
             final Words w = words; if (w != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(w::end);
-            if (scribe != null) { // Whisper writes what is still waiting; the notification stays until it is done, so Android keeps the app (2.11.4)
+            if (scribe != null) { // TinyASR writes the whole text again; the notification stays until it is done, so Android keeps the app (2.11.4)
                 try { getSystemService(NotificationManager.class).notify(1, new Notification.Builder(this, CH).setContentTitle("Codec2 Recorder").setSmallIcon(R_ic()).setOngoing(true).build()); } catch (Exception ignored) {}
                 final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
                 scribe.end(() -> h.post(() -> { if (!running) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); } }));
