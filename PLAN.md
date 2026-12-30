@@ -945,3 +945,7 @@ The owner asked what TinyASR (github.com/dkaraush/tinyasr, Apache 2.0; Rust, C A
 - It cross-builds for `aarch64-linux-android` (`rustup target add`, `cargo build --release --features c-api --target aarch64-linux-android`) and links into an NDK library with 16 KB pages. Not run on a phone; the authors give 48× real time on a Galaxy Z Fold7.
 - Worth taking even without a switch: pinning the recognizer's thread to the big cores (`tinyasr.h` shows how), end-of-turn detection for the cut points.
 - Waiting for the owner's decision: Recorder (replace turbo, or live text beside turbo) and Kanban (replace small). Nothing in the apps has changed.
+
+### 2.16 (2026-12-30): TinyASR in place of Whisper
+
+The owner's "Tak" after the measurement above, models in the APK (his choice: text works at once, no download). Whisper (whisper.cpp, its download, GET/REMOVE WHISPER, the 575 MB file) is gone; Scribe's cutting, spool and resume are unchanged, the engine is `Asr`. Polish model always loaded; the English one when tinylid first hears English (p > 0.7), to keep memory down. Checked on a computer: jfk.wav through the app's JNI and Scribe gives the speech word for word; 16 of 16 Polish FLEURS sentences found as Polish and written with Polish letters; UI test, self-test and build pass. Not run on a phone: speed on the phone, memory, first-start unpacking (77 MB into files/asr/).

@@ -73,7 +73,6 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
     <div id="lvlrow"><label class="sw"><input type="checkbox" id="auto"> Auto level</label><label for="rl" id="rllab">Rec level <input id="rl" type="range" min="-12" max="36" step="1" value="12"><span id="rlv" class="m"></span></label></div>
     <div id="noise"><button id="samp">SAMPLE NOISE</button><button id="nclr" hidden>CLEAR</button><span id="nst" class="m"></span></div>
     <div id="advp"><label for="st">Denoise strength<select id="st"><option value="0.3">Gentle (keeps consonants best)</option><option value="0.18">Medium</option><option value="0.1">Strong (quietest pauses)</option></select></label><label for="rm">Rumble cut<select id="rm"><option value="120">Light (120 Hz)</option><option value="180">Medium (180 Hz)</option><option value="300">Strong (300 Hz)</option></select></label><label for="cp">Compressor<select id="cp"><option value="1">Off</option><option value="2">Light (2:1)</option><option value="3">Medium (3:1)</option><option value="5">Strong (5:1)</option></select></label><label for="ng">Noise gate<select id="ng"><option value="0">Off</option><option value="6">Light (-6 dB in pauses)</option><option value="12">Medium (-12 dB)</option><option value="24">Strong (-24 dB)</option></select></label><label for="cl">Consonant lift<select id="cl"><option value="0">Off</option><option value="4">Light (up to +4 dB)</option><option value="6">Medium (up to +6 dB)</option><option value="10">Strong (up to +10 dB)</option></select></label><label for="tb">Treble boost<select id="tb"><option value="0">Off</option><option value="1">Light (+6 dB)</option><option value="2">Strong (+10 dB)</option></select></label></div>
-    <div class="ctl2"><button id="wget">GET WHISPER (575 MB)</button><button id="wdel" hidden>REMOVE WHISPER</button></div>
     <label for="gkey">Gemini key<input id="gkey" type="password" autocomplete="off"></label>
     <div class="ctl2"><button id="gsave">SAVE KEY</button></div>
     </div>
@@ -207,13 +206,13 @@ function row(r, st) {
   if (open === r.name) {
     const x = document.createElement("div"); x.className = "a";
     if (r.text) x.append(btn(reading === r.name ? "HIDE TEXT" : "TEXT", () => { reading = reading === r.name ? null : r.name; render(); }));
-    else if (st.whisper) x.append(btn("MAKE TEXT", () => { say(""); A.makeText(r.name); }));
+    else if (st.asr) x.append(btn("MAKE TEXT", () => { say(""); A.makeText(r.name); }));
     x.append(btn("SHARE", () => A.share(r.name)), btn("SAVE WAV", () => A.saveWav(r.name)), btn("DELETE", () => { confirmDel = r.name; render(); }, "danger"));
     d.append(x);
     if (reading === r.name) {
       const t = document.createElement("div"); t.className = "a";
       t.append(btn("SHARE TEXT", () => A.shareText(r.name)), btn("SUMMARY", () => { say(""); A.summarise(r.name); }));
-      if (st.whisper) t.append(btn("TEXT AGAIN", () => { say(""); A.makeText(r.name); }));
+      if (st.asr) t.append(btn("TEXT AGAIN", () => { say(""); A.makeText(r.name); }));
       const p = document.createElement("div"); p.className = "txt"; p.textContent = A.text(r.name); d.append(t, p);
     }
     if (confirmDel === r.name) {
@@ -307,11 +306,9 @@ function tick() {
   $("size").textContent = s.rec ? (s.paused ? "PAUSED · " : s.waiting ? "WAITING FOR VOICE · " : "") + kb(s.bytes) + " · gain " + (20 * Math.log10(Math.max(s.gain, 0.01))).toFixed(0) + " dB" + (s.routed ? " · " + s.routed : "") : "";
   const tl = $("txl").value, tn = { auto: "Polish or English", "pl-PL": "Polish", "en-US": "English" }[tl];
   $("words").textContent = s.rec && tn ? (s.words || "") : s.wbusy ? "Writing text…" : "";
-  $("wget").hidden = !!s.turbo && !(s.mdl >= 0); $("wdel").hidden = !s.whisper; // shown until turbo is in, with its progress (2.15.1)
-  $("wget").textContent = s.mdl >= 0 ? "DOWNLOADING " + Math.round(s.mdl * 100) + "% (CANCEL)" : "GET WHISPER (575 MB)";
   $("gkey").placeholder = s.gkey ? "saved" : "";
   $("ver").textContent = s.ver || "";
-  if (was.whisper !== s.whisper || was.gkey !== s.gkey) { last = s; render(); }
+  if (was.asr !== s.asr || was.gkey !== s.gkey) { last = s; render(); }
   $("lvl").style.width = (s.rec ? Math.round(s.level * 100) : 0) + "%"; $("lvl").style.background = s.clip ? "var(--rec)" : s.rec ? "#6b7685" : s.level > 0.85 ? "var(--amber)" : "var(--play)"; $("lvl").parentNode.classList.toggle("on", !!s.rec);
   const b = $("recb"); b.textContent = s.rec ? "STOP" : "REC"; b.classList.toggle("on", s.rec);
   $("pause").hidden = !s.rec; $("pause").textContent = s.paused ? "RESUME" : "PAUSE"; paused = s.paused;
@@ -338,8 +335,6 @@ $("pdel").addEventListener("click", () => { if (picking.size) { pconf = true; $(
 $("pno").addEventListener("click", () => { pconf = false; render(); });
 $("pyes").addEventListener("click", () => { for (const nm of picking) A.remove(nm); picking = null; pconf = false; refresh(); });
 $("ccan").addEventListener("click", () => A.cancelCompress());
-$("wget").addEventListener("click", () => A.getModel());
-$("wdel").addEventListener("click", () => A.dropModel());
 $("gsave").addEventListener("click", () => { A.geminiKey($("gkey").value); $("gkey").value = ""; });
 $("imp").addEventListener("click", () => { say(""); A.addFile(mode, $("dn").checked, $("va").checked); });
 function quickRec() { if (!was.rec) $("recb").click(); }

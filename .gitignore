@@ -22,5 +22,6 @@ tests/dred/out/
 tests/dred/fdvpipe
 tests/dred/obj/
 tests/t6/out/
-build-whisper/
+build-asr/
+third_party/tinyasr-models/
 gemini-key.txt

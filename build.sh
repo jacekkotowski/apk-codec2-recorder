@@ -15,7 +15,8 @@ TC=$(echo $NDK/toolchains/llvm/prebuilt/*/bin)
 voice_nnet $O
 C12=third_party/codec2-1.2/src; H12=third_party/codec2-1.2/generated
 . ./fdvflags.sh
-. ./whisperflags.sh
+. ./asrflags.sh
+asr_models
 # Each processor type builds in parallel; the logs are printed after.
 for pair in "arm64-v8a aarch64-linux-android29" "armeabi-v7a armv7a-linux-androideabi29" "x86_64 x86_64-linux-android29"; do set -- $pair; mkdir -p $O/lib/$1
  (
@@ -25,14 +26,14 @@ for pair in "arm64-v8a aarch64-linux-android29" "armeabi-v7a armv7a-linux-androi
  # Modem library: Codec 2 1.2 with only the modes the app uses.
  $TC/clang --target=$2 -O2 -fPIC -shared -DNDEBUG $FDVFLAGS -fvisibility=hidden -I$C12 -I$H12 -Wl,-z,max-page-size=16384 -Wl,--no-undefined -o $O/lib/$1/libfdv.so app/jni/fdvjni.c $C12/*.c $H12/*.c -lm 2>&1 | grep -E "error|undefined" | head -8
  $TC/llvm-strip --strip-unneeded $O/lib/$1/libfdv.so
- # Whisper for text (whisperflags.sh); 64-bit ARM also gets the build for newer processors.
- whisper_lib $O $1 $2 wsp $([ $1 = arm64-v8a ] && echo armv8-a)
- [ $1 = arm64-v8a ] && whisper_lib $O $1 $2 wsp82 armv8.2-a+dotprod+fp16
+ # TinyASR for text (asrflags.sh).
+ asr_lib $O $1 $2
  ) > $O/lib-$1.log 2>&1 &
 done
 wait; cat $O/lib-*.log
-for a in arm64-v8a armeabi-v7a x86_64; do for l in voice fdv wsp; do [ -f $O/lib/$a/lib$l.so ] || { echo "lib$l.so for $a did not build"; exit 1; }; done; done
-[ -f $O/lib/arm64-v8a/libwsp82.so ] || { echo "libwsp82.so did not build"; exit 1; }
+for a in arm64-v8a armeabi-v7a x86_64; do for l in voice fdv asr; do [ -f $O/lib/$a/lib$l.so ] || { echo "lib$l.so for $a did not build"; exit 1; }; done; done
+# The page, plus TinyASR's models (asrflags.sh) in assets/asr/.
+cp -r app/assets $O/assets; mkdir -p $O/assets/asr; cp $ASRM/*.gz $O/assets/asr/
 M=app/AndroidManifest.xml; APK=Codec2Recorder.apk; LINK=""
 if [ "$KIND" = test ]; then
  # Another package name, provider authority and label, so it installs beside the real app and keeps its own recordings.
@@ -40,7 +41,7 @@ if [ "$KIND" = test ]; then
  M=$O/AndroidManifest.xml; APK=Codec2Recorder-test.apk; LINK="--rename-manifest-package pl.dyktafon.test --version-name $(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/AndroidManifest.xml)-test --replace-version"
 fi
 $BT/aapt2 compile --dir app/res -o $O/res/res.zip
-$BT/aapt2 link -o $O/base.apk -I $J --manifest $M $LINK --min-sdk-version 29 --target-sdk-version 36 -A app/assets $O/res/res.zip
+$BT/aapt2 link -o $O/base.apk -I $J --manifest $M $LINK --min-sdk-version 29 --target-sdk-version 36 -A $O/assets $O/res/res.zip
 javac -nowarn --release 11 -classpath $J -d $O/classes app/src/pl/dyktafon/*.java 2>&1 | grep -v "^Picked up\|^Note" || true
 $BT/d8 --release --lib $J --min-api 29 --output $O $(find $O/classes -name '*.class') 2>&1 | grep -v "^Picked up" || true
 cp $O/base.apk $O/u.apk; (cd $O && zip -q u.apk classes.dex && zip -q -r u.apk lib)

@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Text with Whisper (2.11), while recording or afterwards. Raw 16 kHz sound comes in 40 ms pieces; it is cut at pauses into stretches,
+ * Text with Whisper (2.11; TinyASR since 2.16, Asr.java), while recording or afterwards. Raw 16 kHz sound comes in 40 ms pieces; it is cut at pauses into stretches,
  * and one background thread writes each stretch as text while recording goes on. While Whisper keeps up, a stretch ends at the first pause
  * after speech, so text comes a few seconds after it was said; while it is behind, stretches grow to 20-28 s, which costs less per second of
  * sound, and the rest is written after the recording ends. Sound without speech is never given to Whisper (it makes up words in silence).
@@ -46,7 +46,7 @@ final class Scribe {
     Scribe(Engine engine, int lang, File recording, String about) {
         this.engine = engine; this.lang = lang; file = Transcript.of(recording);
         t = new Transcript(recording.getName().replaceAll("\\.dred$", ""), about);
-        open.incrementAndGet(); last = null; note = null; state = "Whisper is starting";
+        open.incrementAndGet(); last = null; note = null; state = "TinyASR is starting";
     }
 
     /** Seconds of sound handed to Whisper and not yet written, over all recordings. */
@@ -123,7 +123,7 @@ final class Scribe {
 
     private void write(File f, int n) {
         try { Object[] r = read(f); write((float[]) r[3], (Double) r[1], false); }
-        catch (Exception e) { state = "Whisper stopped: " + e.getMessage(); }
+        catch (Exception e) { state = "TinyASR stopped: " + e.getMessage(); }
         finally { f.delete(); waiting.addAndGet(-n); }
     }
 
@@ -139,12 +139,12 @@ final class Scribe {
             long n = Math.max(0, (f.length() - 30) / 2);
             try {
                 Object[] r = read(f); float[] x = (float[]) r[3];
-                state = "Whisper is finishing the text of an earlier recording";
+                state = "TinyASR is finishing the text of an earlier recording";
                 String[] o = engine.run(x, x.length, (Integer) r[2], null);
                 String text = o == null ? null : clean(o[1]);
                 File md = new File((String) r[0]);
                 if (text != null) try (FileOutputStream w = new FileOutputStream(md, true)) {
-                    if (md.length() == 0) w.write(("# " + md.getName().replaceAll("\\.md$", "") + "\n\nText by Whisper, offline on the phone.\n\n").getBytes(StandardCharsets.UTF_8));
+                    if (md.length() == 0) w.write(("# " + md.getName().replaceAll("\\.md$", "") + "\n\nText by TinyASR, offline on the phone.\n\n").getBytes(StandardCharsets.UTF_8));
                     w.write(("[" + Transcript.time((Double) r[1]) + "] " + text + "\n\n").getBytes(StandardCharsets.UTF_8));
                 }
             } catch (Throwable e) { /* a broken file: dropped */ }
@@ -158,18 +158,18 @@ final class Scribe {
     private void write(float[] f, double at, boolean unused) {
         try {
             double b = behind();
-            state = b > 3 ? "Whisper is writing text, " + Transcript.time(b) + " of sound waiting" : "Whisper is writing text";
+            state = b > 3 ? "TinyASR is writing text, " + Transcript.time(b) + " of sound waiting" : "TinyASR is writing text";
             int use = lang;
-            if (lang == WhisperLib.EITHER && cur != 0 && (f.length < 5 * FS || found % 5 != 0)) use = cur;
-            String[] r = engine.run(f, f.length, use, use == WhisperLib.EN ? promptEn : use == WhisperLib.PL ? promptPl : null);
-            if (lang == WhisperLib.EITHER && r != null) { cur = "en".equals(r[0]) ? WhisperLib.EN : WhisperLib.PL; found++; }
+            if (lang == Asr.EITHER && cur != 0 && (f.length < 5 * FS || found % 5 != 0)) use = cur;
+            String[] r = engine.run(f, f.length, use, use == Asr.EN ? promptEn : use == Asr.PL ? promptPl : null);
+            if (lang == Asr.EITHER && r != null) { cur = "en".equals(r[0]) ? Asr.EN : Asr.PL; found++; }
             String text = r == null ? null : clean(r[1]);
             if (text != null) {
                 t.add(at, text); last = text; save();
                 String p = tail(text); if ("en".equals(r[0])) promptEn = p; else promptPl = p;
-                state = "Whisper wrote text (" + ("en".equals(r[0]) ? "English" : "Polish") + ")";
-            } else state = "Whisper is listening";
-        } catch (Throwable e) { state = "Whisper stopped: " + e.getMessage(); note = "Whisper failed: " + e.getMessage(); }
+                state = "TinyASR wrote text (" + ("en".equals(r[0]) ? "English" : "Polish") + ")";
+            } else state = "TinyASR is listening";
+        } catch (Throwable e) { state = "TinyASR stopped: " + e.getMessage(); note = "TinyASR failed: " + e.getMessage(); }
     }
 
     /** The recording has ended: the last stretch is written, then the text is saved and the model closed if nothing else needs it. */
@@ -180,7 +180,7 @@ final class Scribe {
         worker.execute(() -> {
             if (t.parts() == 0 && note == null) note = "No words were heard, so this recording has no text.";
             save();
-            state = t.parts() > 0 ? "Whisper wrote the text" : "no words were heard";
+            state = t.parts() > 0 ? "TinyASR wrote the text" : "no words were heard";
             if (open.decrementAndGet() == 0) engine.close();
             if (then != null) then.run();
         });

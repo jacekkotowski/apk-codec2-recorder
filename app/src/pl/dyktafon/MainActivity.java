@@ -144,10 +144,8 @@ public class MainActivity extends Activity {
         new File(getFilesDir(), "noise.bin").delete(); // 2.6's 8 kHz noise sample
         web.loadUrl("file:///android_asset/index.html");
         Scribe.spool = new File(getFilesDir(), "scribe"); // stretches a closed app left behind are written now (2.11.4)
-        File wm0 = WhisperLib.model(getFilesDir());
-        if (wm0.exists() && !RecService.running && !Scribe.busy() && WhisperLib.load()) Scribe.resume(WhisperLib.shared(wm0.getPath()));
-        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
-        if (!WhisperLib.target(getFilesDir()).exists() && cm != null && cm.getActiveNetwork() != null && !cm.isActiveNetworkMetered()) downloadModel();
+        Asr.dropWhisper(getFilesDir()); // 2.16: TinyASR, in the APK, in place of Whisper's downloaded model
+        if (!RecService.running && !Scribe.busy() && Asr.load()) Scribe.resume(asr(this));
     }
 
     private void startRecording(String levelName, boolean dn, boolean va) {
@@ -399,7 +397,6 @@ public class MainActivity extends Activity {
             try (InputStream in = new BufferedInputStream(getContentResolver().openInputStream(u))) {
                 byte[] h = new byte[Dred.HEADER]; int got = 0, k;
                 while (got < h.length && (k = in.read(h, got, h.length - got)) > 0) got += k;
-                if (WhisperLib.isModel(h)) { addModel(h, in); return; } // a Whisper model (2.11), downloaded in the browser
                 int q;
                 try { q = Dred.readHeader(java.util.Arrays.copyOf(h, got)); }
                 catch (Dred.BadFile e) { // not a .dred file: compress it as sound (2.10.1, one ADD FILE button)
@@ -416,60 +413,23 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    /** Keeps a Whisper model added with ADD FILE (2.11) as the app's model; the old one goes when the new one is in. */
-    private void addModel(byte[] h, InputStream in) throws java.io.IOException {
-        File m = WhisperLib.target(getFilesDir()), tmp = new File(getFilesDir(), "whisper.part");
-        notice = "Adding the Whisper model…";
-        try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(h); byte[] buf = new byte[1 << 16]; int k; while ((k = in.read(buf)) > 0) o.write(buf, 0, k); }
-        if (tmp.length() < (30 << 20)) { tmp.delete(); notice = "That Whisper file is too small to be a model. Download it again."; return; }
-        if (!tmp.renameTo(m)) { tmp.delete(); notice = "The Whisper model could not be kept."; return; }
-        new File(getFilesDir(), "whisper.bin").delete();
-        notice = "Whisper model added (" + WhisperLib.size(m) + ", " + (m.length() >> 20) + " MB). Recordings now get their text from Whisper.";
-    }
+    private volatile boolean making, summing;
 
-    private volatile boolean making, summing, modelStop;
-    private volatile double modelProgress = -1;
+    /** TinyASR's models (2.16): in the APK, unpacked into files/asr/ when first needed. */
+    static Asr.Model asr(android.content.Context c) { android.content.Context a = c.getApplicationContext(); return Asr.shared(new File(a.getFilesDir(), "asr"), n -> a.getAssets().open(n)); }
 
-    /** Downloads the Whisper model into the app by itself, quietly, on Wi-Fi (2.11.2): no button, no message. Tried again at the next start if it fails. */
-    private void downloadModel() {
-        if (modelProgress >= 0) { modelStop = true; return; } // a second press cancels
-        modelStop = false; modelProgress = 0;
-        new Thread(() -> {
-            File m = WhisperLib.target(getFilesDir()), tmp = new File(getFilesDir(), "whisper.part");
-            try {
-                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(WhisperLib.MODEL_URL).openConnection();
-                c.setConnectTimeout(20_000); c.setReadTimeout(60_000); c.setInstanceFollowRedirects(true);
-                if (c.getResponseCode() != 200) throw new java.io.IOException("the server answered " + c.getResponseCode());
-                long total = c.getContentLengthLong(), got = 0;
-                try (InputStream in = new BufferedInputStream(c.getInputStream(), 1 << 16); FileOutputStream o = new FileOutputStream(tmp)) {
-                    byte[] buf = new byte[1 << 16]; int k;
-                    while ((k = in.read(buf)) > 0) {
-                        if (modelStop) throw new java.io.IOException("cancelled");
-                        o.write(buf, 0, k); got += k; if (total > 0) modelProgress = Math.min(0.99, got / (double) total);
-                    }
-                }
-                byte[] h = new byte[4]; try (FileInputStream in = new FileInputStream(tmp)) { if (in.read(h) != 4) h = new byte[0]; }
-                if (total > 0 && got != total || !WhisperLib.isModel(h)) throw new java.io.IOException("the download was incomplete; press GET WHISPER again");
-                if (!tmp.renameTo(m)) throw new java.io.IOException("the model could not be kept");
-                new File(getFilesDir(), "whisper.bin").delete(); // the small model of 2.11 makes way for turbo (2.15)
-            } catch (Exception e) { tmp.delete(); }
-            finally { modelProgress = -1; }
-        }, "model").start();
-    }
-
-    /** Text with Whisper for a recording already made (2.11): decoded block by block, fed to Scribe no faster than it writes. */
+    /** Text for a recording already made (2.11; TinyASR since 2.16): decoded block by block, fed to Scribe no faster than it writes. */
     private void makeText(String name) {
-        File f = named(name), m = WhisperLib.model(getFilesDir());
-        if (!m.exists()) { notice = "Add a Whisper model first: SETTINGS, GET WHISPER MODEL."; return; }
+        File f = named(name);
         if (making) { notice = "Text is being made for another recording."; return; }
         if (name.endsWith(".c2")) { notice = OLD_C2; return; }
-        if (!WhisperLib.load()) { notice = "Whisper did not load on this phone: " + WhisperLib.why(); return; }
+        if (!Asr.load()) { notice = "TinyASR did not load on this phone: " + Asr.why(); return; }
         making = true;
         String l = Words.OFF.equals(lang) ? Words.AUTO : lang;
         DredLib.thread(() -> {
             try (RandomAccessFile in = new RandomAccessFile(f, "r"); DredLib.Player p = new DredLib.Player()) {
                 Dred.Index x = Dred.Index.of(f);
-                Scribe sc = new Scribe(WhisperLib.shared(m.getPath()), WhisperLib.lang(l), f, "Text by Whisper " + WhisperLib.size(m) + ", offline on the phone (" + Words.name(l) + "), made " + new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date()) + " from the recording; times are where each part began.");
+                Scribe sc = new Scribe(asr(MainActivity.this), Asr.lang(l), f, "Text by TinyASR, offline on the phone (" + Words.name(l) + "), made " + new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date()) + " from the recording; times are where each part began.");
                 byte[] bits = new byte[Dred.MAX_BLOCK]; Limiter lim = new Limiter(31000, 128, Dred.FS); short[] fr = new short[Scribe.FRAME];
                 for (int i = 0; i < x.blocks; i++) {
                     while (Scribe.behind() > 60) Thread.sleep(200); // a minute of sound waiting at most
@@ -535,9 +495,7 @@ public class MainActivity extends Activity {
             if (msg == null) { msg = Scribe.note; Scribe.note = null; }
             String wl = Scribe.last != null ? Scribe.last : Words.last, ws = Scribe.state != null ? Scribe.state : Words.state;
             s.append(",\"words\":").append(wl == null ? "null" : jq(wl)).append(",\"wstate\":").append(ws == null ? "null" : jq(ws));
-            File wm = WhisperLib.model(getFilesDir());
-            s.append(",\"wbusy\":").append(Scribe.busy() || making).append(",\"whisper\":").append(wm.exists() ? jq(WhisperLib.size(wm) + ", " + (wm.length() >> 20) + " MB") : "null")
-             .append(",\"turbo\":").append(WhisperLib.target(getFilesDir()).exists()).append(",\"mdl\":").append(modelProgress).append(",\"ver\":").append(jq(version()))
+            s.append(",\"wbusy\":").append(Scribe.busy() || making).append(",\"asr\":").append(Asr.load()).append(",\"ver\":").append(jq(version()))
              .append(",\"gkey\":").append(!getSharedPreferences("p", 0).getString("gemini", "").isEmpty()).append(",\"summing\":").append(summing);
             s.append(",\"sampling\":").append(idleSampling || RecService.sampling || RecService.sampleReq).append(",\"hasNoise\":").append(noiseFile(MainActivity.this).exists());
             String re = RadioService.error; RadioService.error = null; String rnote = RadioService.notice; RadioService.notice = null;
@@ -619,9 +577,6 @@ public class MainActivity extends Activity {
             String t = text(name); if (t.isEmpty()) return;
             runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, name.replaceAll("\\.dred$", "")).putExtra(Intent.EXTRA_TEXT, t), "Share text")));
         }
-        /** Whisper (2.11): the model is downloaded in the browser, then added with ADD FILE. */
-        @JavascriptInterface public void getModel() { downloadModel(); }
-        @JavascriptInterface public void dropModel() { WhisperLib.target(getFilesDir()).delete(); new File(getFilesDir(), "whisper.bin").delete(); notice = "Whisper model removed. Text comes from the phone's recognizer again."; }
         @JavascriptInterface public void makeText(String name) { MainActivity.this.makeText(name); }
         /** Summaries (2.11): the owner's Gemini API key, kept on the phone only. */
         @JavascriptInterface public void geminiKey(String k) { getSharedPreferences("p", 0).edit().putString("gemini", k.trim()).apply(); notice = k.trim().isEmpty() ? "Key removed." : "Key saved. SUMMARY is under MORE on recordings with text."; }

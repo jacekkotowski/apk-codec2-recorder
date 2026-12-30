@@ -56,10 +56,10 @@ public class RecService extends Service {
         final String path = in.getStringExtra("path");
         String lang = in.getStringExtra("lang"); words = null; scribe = null; Words.state = Words.OFF.equals(lang) ? null : "starting"; Words.last = null; Scribe.last = null; if (!Scribe.busy()) Scribe.state = null;
         String when = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(new java.util.Date());
-        File model = WhisperLib.model(getFilesDir()); Scribe.spool = new File(getFilesDir(), "scribe");
-        if (lang != null && !Words.OFF.equals(lang) && model.exists() && WhisperLib.load()) {
+        Scribe.spool = new File(getFilesDir(), "scribe");
+        if (lang != null && !Words.OFF.equals(lang) && Asr.load()) {
             Words.state = null;
-            scribe = new Scribe(WhisperLib.shared(model.getPath()), WhisperLib.lang(lang), new File(path), "Recorded " + when + ". Text by Whisper " + WhisperLib.size(model) + ", offline on the phone (" + Words.name(lang) + "); times are where each part began.");
+            scribe = new Scribe(MainActivity.asr(this), Asr.lang(lang), new File(path), "Recorded " + when + ". Text by TinyASR, offline on the phone (" + Words.name(lang) + "); times are where each part began.");
         } else if (lang != null && !Words.OFF.equals(lang)) {
             String no = Words.cannot(this);
             if (no != null) { notice = no; Words.state = no; }

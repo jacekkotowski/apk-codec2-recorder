@@ -44,7 +44,7 @@ final class WT {
     static List<double[]> run(Scribe.Engine e, File dir, String name, double[][] plan) throws Exception { return run(e, dir, name, plan, false); }
     static List<double[]> run(Scribe.Engine e, File dir, String name, double[][] plan, boolean sync) throws Exception {
         CountDownLatch done = new CountDownLatch(1);
-        feed(new Scribe(e, WhisperLib.EITHER, new File(dir, name + ".dred"), "About."), plan, sync).end(done::countDown);
+        feed(new Scribe(e, Asr.EITHER, new File(dir, name + ".dred"), "About."), plan, sync).end(done::countDown);
         ok(name + ": finished", done.await(120, TimeUnit.SECONDS));
         return e instanceof Fake ? ((Fake) e).got : null;
     }
@@ -73,25 +73,27 @@ final class WT {
         ok("Whisper keeping up: one stretch per phrase: " + fast, fast == 30);
         ok("Whisper behind: longer stretches, fewer calls: " + slow, slow <= 8);
 
+        ok("TinyASR's words joined, escapes read", Asr.words("[{\"text\":\"Ala,\",\"start\":0.1},{\"text\":\"\\\"ma\\\"\"}][{\"text\":\"kota\\u0105.\"}]").equals("Ala, \"ma\" kotaą."));
         if (a.length >= 2) {
             byte[] w = Files.readAllBytes(new File(a[1]).toPath()); int n = (w.length - 44) / 2;
             short[] pcm = new short[n]; for (int i = 0; i < n; i++) pcm[i] = (short) ((w[44 + 2 * i] & 255) | w[45 + 2 * i] << 8);
-            WhisperLib.Model m = new WhisperLib.Model(a[0]); CountDownLatch done = new CountDownLatch(1);
+            File models = new File(a[0]); Asr.Model m = new Asr.Model(new File(dir, "asr"), nm -> new java.io.FileInputStream(new File(models, nm.substring(4)))); CountDownLatch done = new CountDownLatch(1);
             long t0 = System.nanoTime();
-            Scribe s = new Scribe(m, WhisperLib.EITHER, new File(dir, "speech.dred"), "About.");
+            Scribe s = new Scribe(m, Asr.EITHER, new File(dir, "speech.dred"), "About.");
             short[] f = new short[Scribe.FRAME]; short[] q = new short[Scribe.FRAME];
             for (int i = 0; i < 25; i++) s.offer(q, q.length, i * 0.04); // a second of silence first
             for (int i = 0; i + Scribe.FRAME <= n; i += Scribe.FRAME) { System.arraycopy(pcm, i, f, 0, Scribe.FRAME); s.offer(f, f.length, 1 + i / 16000.0); }
             for (int i = 0; i < 50; i++) s.offer(q, q.length, 1 + n / 16000.0 + i * 0.04);
             s.end(done::countDown); done.await(600, TimeUnit.SECONDS);
             String text = new String(Files.readAllBytes(new File(dir, "speech.md").toPath()), "UTF-8");
-            System.out.println("Whisper on " + new File(a[1]).getName() + " (" + n / 16000 + " s) in " + (System.nanoTime() - t0) / 1_000_000_000 + " s, " + WhisperLib.system().trim() + ":\n" + text.trim());
-            ok("Whisper wrote the speech", text.toLowerCase().contains("ask not what your country can do for you"));
+            System.out.println("TinyASR on " + new File(a[1]).getName() + " (" + n / 16000 + " s) in " + (System.nanoTime() - t0) / 1_000_000_000 + " s:\n" + text.trim());
+            ok("TinyASR wrote the speech, in English", text.toLowerCase().contains("ask not what your country can do for you"));
+            ok("the models were unpacked once, with their mark", new File(dir, "asr/bundle").exists() && new File(dir, "asr/pl-cs-sk.tzf").length() > 30_000_000);
         }
         { // stretches a closed app left in the spool are written at the next start, their text added to their recording's text
             File sp = new File(dir, "spool"); Scribe.spool = sp; File lm = new File(dir, "left.md");
             short[] x = new short[16000 * 3]; for (int i = 0; i < x.length; i++) x[i] = (short) (8000 * Math.sin(i * 0.05));
-            Scribe.spill(lm.getPath(), 61, WhisperLib.EITHER, x, x.length); Scribe.spill(lm.getPath(), 70, WhisperLib.EITHER, x, x.length);
+            Scribe.spill(lm.getPath(), 61, Asr.EITHER, x, x.length); Scribe.spill(lm.getPath(), 70, Asr.EITHER, x, x.length);
             Fake e = new Fake(0); Scribe.resume(e);
             for (int i = 0; i < 100 && (Scribe.busy() || sp.list().length > 0); i++) Thread.sleep(50);
             String t = lm.exists() ? new String(Files.readAllBytes(lm.toPath()), "UTF-8") : "";
