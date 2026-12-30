@@ -928,3 +928,20 @@ The owner asked whether Whisper should hear the sound after the chain (denoise, 
 | chain, Denoise off | 10.3 % | 5.2 % |
 
 The raw sound is best; the denoiser makes it worse, the rest of the chain does not help. Kept as it is: Whisper hears the raw microphone while recording.
+
+### TinyASR (Telegram) against Whisper (2026-12-30, measured on a computer)
+
+The owner asked what TinyASR (github.com/dkaraush/tinyasr, Apache 2.0; Rust, C API, INT4 Zipformer) offers. Measured with the same material and scoring as the Whisper tables above: the 16 Polish FLEURS dev sentences, clean and in the cafe and office streams, cut the same way (0.3 s before, 0.5 s after), words wrong after the same normalising. Model `pl-cs-sk` (31.8 MB download, 40 MB unpacked, plus Silero VAD 2 MB), file mode, beam 4, 4 Xeon cores:
+
+| | clean | cafe | office | speed | download |
+|---|---|---|---|---|---|
+| TinyASR pl-cs-sk | 3.8 % | 9.3 % | 3.8 % | 36× real time | 32 MB |
+| Whisper large-v3 turbo | 4.1 % | 10.3 % | 3.4 % | about 0.4× | 575 MB |
+| Whisper small (Kanban) | 19.6 % | | | about 2× | 190 MB |
+
+- As good as turbo on Polish, about 90 times faster, an 18th of the size. Caveat: 16 sentences only, and FLEURS may be close to its training data (YODAS); the owner's own meetings are the real test.
+- Live mode (one thread, 40 ms pieces, cafe): committed words 12.0 % wrong (greedy), half of the words final within 4.7 s, 90 % within 9.2 s (partial words come sooner); 0.34 s of computing per second of sound on one core.
+- `tinylid` (4.4 MB) with "pl,en": 16 of 16 Polish sentences right, clean and in the cafe; jfk.wav English (p 0.88). English needs a second model (`en-es-it-pt`, 32 MB); jfk.wav comes out word for word, with punctuation.
+- It cross-builds for `aarch64-linux-android` (`rustup target add`, `cargo build --release --features c-api --target aarch64-linux-android`) and links into an NDK library with 16 KB pages. Not run on a phone; the authors give 48× real time on a Galaxy Z Fold7.
+- Worth taking even without a switch: pinning the recognizer's thread to the big cores (`tinyasr.h` shows how), end-of-turn detection for the cut points.
+- Waiting for the owner's decision: Recorder (replace turbo, or live text beside turbo) and Kanban (replace small). Nothing in the apps has changed.
