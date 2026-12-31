@@ -962,3 +962,16 @@ The owner asked for all four TinyASR extras ("Wszystkie"), in the Recorder only,
 - Measured through the app's own path (`Text`, JNI, models) on the cafe stream: 9.3 % words wrong, Polish found by itself, 3 paragraphs over 150 s; jfk.wav live and full pass right, word times in the recording.
 - Kanban keeps its 2.16 `asrjni.c` API (its `Scribe`); the Recorder's native API changed (`open` with tinypar, `detect`, `live*`, `file*`).
 - **Not run on a phone:** speed of the live session beside recording, battery over an hour, a tap on a word.
+
+### Side track: TinyASR word times for QuickFilm (2026-12-31, measured on a computer)
+
+The owner asked whether QuickFilm's Whisper (base int8, aligning his written text to the take for captions, `apk-quickfilm` `js/core/whisper.js`) should become TinyASR. Measured on LibriSpeech dev-clean 1272-128104 (15 utterances, 145 s, 336 words; the same speaker QuickFilm's note used), word times from the Montreal Forced Aligner (`gilkeyio/librispeech-alignments` on huggingface.co) as the reference. Whisper ran QuickFilm's own `whisper.js` in Chromium (onnxruntime-web, 1 thread); TinyASR the Recorder's JNI (English model, file mode, beam 4). Raw times, no snapping to pauses for either.
+
+| | words not his | start error median | p90 | within 0.1 s | mean | time for 145 s |
+|---|---|---|---|---|---|---|
+| Whisper base, align (QuickFilm) | 0.9 % | 0.09 s | 0.33 s | 52 % | -0.15 s (early) | 74 s (WASM, 1 thread) |
+| TinyASR, recognition | 10.1 % | 0.08 s | 0.20 s | 61 % | +0.09 s (late) | 2.7 s (native) |
+| TinyASR, his text as the hint | 6.8 % | 0.08 s | 0.20 s | 61 % | +0.09 s | 2.7 s |
+| TinyASR, 0.09 s earlier | | 0.05 s | 0.13 s | 81 % | | |
+
+TinyASR times the words it hears better than Whisper's alignment does, but it hears 7 to 10 % of his words wrong, and those would need times between their neighbours. QuickFilm's 0.02 s figure was against faster-whisper small after snapping, not against a reference. Not measured: both after QuickFilm's snap to pauses; phone speed. Decision waits for the owner.
