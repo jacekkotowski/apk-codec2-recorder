@@ -974,4 +974,6 @@ The owner asked whether QuickFilm's Whisper (base int8, aligning his written tex
 | TinyASR, his text as the hint | 6.8 % | 0.08 s | 0.20 s | 61 % | +0.09 s | 2.7 s |
 | TinyASR, 0.09 s earlier | | 0.05 s | 0.13 s | 81 % | | |
 
-TinyASR times the words it hears better than Whisper's alignment does, but it hears 7 to 10 % of his words wrong, and those would need times between their neighbours. QuickFilm's 0.02 s figure was against faster-whisper small after snapping, not against a reference. Not measured: both after QuickFilm's snap to pauses; phone speed. Decision waits for the owner.
+After QuickFilm's own snap to pauses (`Words.snap`, `Words.pauses`, compiled from `apk-quickfilm`): Whisper median 0.08 s, p90 0.24 s, 7 % of words more than 0.25 s off; TinyASR median 0.08 s, p90 0.20 s, 4 %; TinyASR 0.09 s earlier median 0.05 s, p90 0.13 s, 1 % (the snap hardly moves TinyASR's starts). TinyASR's figures are for the 302 words it heard right; the other 34 would get times between their neighbours (not measured).
+
+TinyASR times the words it hears better than Whisper's alignment does, but it hears 7 to 10 % of his words wrong, and those would need times between their neighbours. QuickFilm's 0.02 s figure was against faster-whisper small after snapping, not against a reference. Not measured: phone speed. Decision waits for the owner.
