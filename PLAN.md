@@ -981,3 +981,11 @@ TinyASR times the words it hears better than Whisper's alignment does, but it he
 ### 2.17.1 (2026-12-31): actionable minutes
 
 The owner: "streszczenie typu minutes of the meeting... zadania i terminy... uściślenie definicji... wątpliwość do rozstrzygnięcia... kto mówił". `Summary.ASK` now asks for: purpose and outcome; action items (task, who or "not assigned", deadline as said plus the date it means, with weekday and year, counted from the recording date; [m:ss]); decisions; definitions stated as precisely as the text allows (what it counts, formula, unit, period, included and left out, and which part is still undefined); open questions (options, who settles them); key points. Tried once with the owner's key on an invented Polish meeting: right sections; the first try put Friday in the wrong year, fixed by the weekday rule. `gemini-2.5-flash` answered 404 ("no longer available to new users"), so the second model is `gemini-3.5-flash-lite`; a busy model (429, 503) also passes to the next. Who spoke: TinyASR's text has no voices; options (a voice model on the phone, the sound to Gemini, Gemini guessing from the text) were put to the owner, who left it out for now.
+
+### 2.18 (2027-01-01): start recording from the Garmin watch
+
+- Holding the right side of the watch face opens Calm Tools, which asks this app to record, with the settings of the screen (`keepQuick`, `quickIntent`). One buzz of the watch: sound is arriving. Two: stopped.
+- Requests: `/record/start`, `/record/stop`, `/record/status` with the header `X-Watch`; the answer is `{"on","secs","began"}`. `WatchLink.java` is the same file as in `apk-prisoner-15`, which listens on 8918.
+- The waiting service does not open the microphone, so nothing is recorded and Android shows no microphone sign until the watch asks.
+- Built on a computer without the NDK: Java, page and manifest from source; the native libraries and text models are those of the 2.17.1 APK, whose sources have not changed.
+- Checked on a computer: the link (right key, wrong key, no key, unknown path, too long, stuck client, other address), the screen test. Not checked: a phone, a watch, how long phones of different makers let the service wait.

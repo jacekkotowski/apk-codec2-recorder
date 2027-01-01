@@ -7,6 +7,8 @@ window.Android=new Proxy({},{get:(t,k)=>(...a)=>{__c.push(k+':'+a.join(','));
  if(k=='microphones')return JSON.stringify([{id:7,name:'Phone microphone (bottom)'},{id:9,name:'USB'}]);
  if(k=='list')return JSON.stringify([{name:'2026-11-03_16-10-00_DRED-small.dred',mode:'DRED small',secs:30,bytes:2632,time:2,old:false,text:true},{name:'long_DRED-small.dred',mode:'DRED small',secs:300,bytes:19000,time:1,old:false},{name:'2026-11-01_09-00-00_700C.c2',mode:'Codec 2, older version',secs:0,bytes:6407,time:0,old:true}]);
  if(k=='rename')return true;
+ if(k=='watchOn')return !!window.__won;
+ if(k=='watch'){window.__won=a[0];return}
  if(k=='text')return '# 2026-11-03_16-10-00_DRED-small\\n\\n[0:00] Dzień dobry, test one two';
  if(k=='words')return a[0].startsWith('2026-11-03')?'[[0.4,"Dzień"],[0.8,"dobry,"],[1.2,"test"],[2.0,"\\\\n\\\\n"],[62.5,"Punkt"],[63.0,"drugi."]]':'';
  if(k=='testState')return JSON.stringify(window.__t);
@@ -137,6 +139,9 @@ window.Android=new Proxy({},{get:(t,k)=>(...a)=>{__c.push(k+':'+a.join(','));
   await pg.click('#tshare'); check((await calls()).includes('testShare:'), 'share calls the bridge');
   check(!await pg.isDisabled('#tcopy'), 'copy is on once there is a report'); await pg.click('#tcopy'); check((await calls()).includes('testCopy:'), 'copy calls the bridge');
   await pg.screenshot({ path: 'ui_test.png' });
+  // the watch: a switch in SETTINGS, and the settings kept for it follow the screen
+  await pg.click('#tabs button[data-t=deck]'); if (!(await pg.isVisible('#setp'))) await pg.click('#adv'); await pg.click('#wt'); check((await calls()).includes('watch:true'), 'Watch calls the bridge');
+  const dn0 = await pg.isChecked('#dn'); await pg.click('#dn'); check((await calls()).filter(c => c.startsWith('quick:')).pop().split(',')[1] === String(!dn0), 'a start from the watch uses the new setting'); await pg.click('#dn'); await pg.screenshot({ path: 'ui_watch.png' });
   for (const w of [320, 393]) { // nothing may stick out sideways on a narrow phone
     await pg.setViewportSize({ width: w, height: 700 });
     for (const tb of ['deck', 'live', 'files', 'test']) {

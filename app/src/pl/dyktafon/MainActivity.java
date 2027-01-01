@@ -152,10 +152,45 @@ public class MainActivity extends Activity {
         int q = Dred.qOf(levelName);
         if (q < 0) { q = Dred.DEFAULT_Q; levelName = Dred.nameOf(q); }
         stopPlayback();
-        String stamp = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date());
-        Intent i = new Intent(this, RecService.class).putExtra("denoise", dn).putExtra("vad", va).putExtra("source", source).putExtra("device", device).putExtra("treble", treble).putExtra("floor", floorGain).putExtra("lift", liftDb).putExtra("rumble", rumbleHz).putExtra("gate", gateDb).putExtra("comp", compRatio).putExtra("q", q).putExtra("lang", lang).putExtra("words", textWords).putExtra("path", new File(dir(this), stamp + "_DRED-" + levelName + ".dred").getPath());
+        Intent i = recIntent(q, dn, va).putExtra("path", newPath(this, q));
         try { startForegroundService(i); } catch (Exception e) { notice = "Can't start recording: " + e.getMessage(); }
     }
+
+    private static String newPath(Context c, int q) { return new File(dir(c), new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + "_DRED-" + Dred.nameOf(q) + ".dred").getPath(); }
+
+    private Intent recIntent(int q, boolean dn, boolean va) {
+        return new Intent(this, RecService.class).putExtra("denoise", dn).putExtra("vad", va).putExtra("source", source).putExtra("device", device).putExtra("treble", treble).putExtra("floor", floorGain).putExtra("lift", liftDb).putExtra("rumble", rumbleHz).putExtra("gate", gateDb).putExtra("comp", compRatio).putExtra("q", q).putExtra("lang", lang).putExtra("words", textWords);
+    }
+
+    /** The settings as they are now, kept for a start from the watch, when this screen may not exist (2.18). */
+    private void keepQuick(String levelName, boolean dn, boolean va) {
+        int q = Dred.qOf(levelName); org.json.JSONObject o = new org.json.JSONObject(); Bundle b = recIntent(q < 0 ? Dred.DEFAULT_Q : q, dn, va).getExtras();
+        try { for (String k : b.keySet()) { Object v = b.get(k); if (v != null) o.put(k, v instanceof Double ? "d" + v : v); } } catch (org.json.JSONException e) { return; }
+        getSharedPreferences("p", 0).edit().putString("quick", o.toString()).apply();
+    }
+
+    static Intent quickIntent(Context c) {
+        Intent i = new Intent(c, RecService.class);
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(c.getSharedPreferences("p", 0).getString("quick", "{}"));
+            for (java.util.Iterator<String> k = o.keys(); k.hasNext(); ) {
+                String n = k.next(); Object v = o.get(n);
+                if (v instanceof Boolean) i.putExtra(n, (boolean) (Boolean) v); else if (v instanceof Integer) i.putExtra(n, (int) (Integer) v);
+                else if ((n.equals("floor") || n.equals("lift") || n.equals("gate") || n.equals("comp")) && v.toString().startsWith("d")) i.putExtra(n, Double.parseDouble(v.toString().substring(1)));
+                else i.putExtra(n, v.toString());
+            }
+        } catch (Exception ignored) {} // the service has its own defaults
+        return i.putExtra("path", newPath(c, i.getIntExtra("q", Dred.DEFAULT_Q)));
+    }
+
+    /** With Watch on, the recorder gets ready whenever the app is opened: Android allows it only then. */
+    private void armWatch() {
+        if (!getSharedPreferences("p", 0).getBoolean("watch", false) || RecService.armed) return;
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
+        Intent i = new Intent(this, RecService.class).setAction("arm");
+        try { if (RecService.running) startService(i); else startForegroundService(i); } catch (Exception e) { notice = "The watch can't be used: " + e.getMessage(); }
+    }
+    @Override protected void onResume() { super.onResume(); armWatch(); }
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         if (code != REQ_PERM) return;
@@ -165,6 +200,7 @@ public class MainActivity extends Activity {
                 pendingMode = null; return;
             }
         }
+        armWatch();
         if (pendingMode != null) { startRecording(pendingMode, pendingDn, pendingVa); pendingMode = null; }
     }
 
@@ -482,6 +518,16 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        @JavascriptInterface public void quick(String mode, boolean dn, boolean va) { keepQuick(mode, dn, va); }
+        @JavascriptInterface public boolean watchOn() { return getSharedPreferences("p", 0).getBoolean("watch", false); }
+        @JavascriptInterface public void watch(boolean on) {
+            getSharedPreferences("p", 0).edit().putBoolean("watch", on).remove("watchKey").apply(); // switched on again: the next watch that asks is the one
+            runOnUiThread(() -> {
+                if (!on) { if (RecService.armed) startService(new Intent(MainActivity.this, RecService.class).setAction("disarm")); return; }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) armWatch();
+                else requestPermissions(Build.VERSION.SDK_INT >= 33 ? new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS} : new String[]{Manifest.permission.RECORD_AUDIO}, REQ_PERM);
+            });
+        }
         @JavascriptInterface public boolean quickRec() { boolean q = quickRec && !RecService.running; quickRec = false; return q; }
         @JavascriptInterface public String status() {
             String n = notice; notice = null;

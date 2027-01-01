@@ -66,7 +66,7 @@ input[type=text]{flex:1;min-width:0;min-height:40px;font:inherit;color:var(--fg)
     <div id="opts"><button id="adv">SETTINGS</button></div>
     <div id="setp" hidden>
     <label for="mode">Compression<select id="mode"></select></label>
-    <div class="ctl2"><label class="sw"><input type="checkbox" id="dn"> Denoise</label><label class="sw"><input type="checkbox" id="va"> Voice activation</label></div>
+    <div class="ctl2"><label class="sw"><input type="checkbox" id="dn"> Denoise</label><label class="sw"><input type="checkbox" id="va"> Voice activation</label><label class="sw"><input type="checkbox" id="wt"> Watch</label></div>
     <div id="vadrow" hidden><label for="sens">Voice sensitivity <input id="sens" type="range" min="1" max="10" value="5"></label><label for="hold">Hold after speech<select id="hold"><option value="0.5">0.5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option></select></label><div class="vm"><i id="vm"></i><b id="vt"></b></div></div>
     <label for="txl">Text<select id="txl"><option value="auto">Polish or English</option><option value="pl-PL">Polish</option><option value="en-US">English</option><option value="off">Off</option></select></label>
     <label for="mic">Microphone<select id="mic"></select></label>
@@ -134,7 +134,7 @@ opt("dn", "dn", true); opt("va", "va", false);
 const sel = (id, key) => { const el = $(id); try { const s = localStorage.getItem(key); if (s !== null) el.value = s; } catch (e) {} el.addEventListener("change", () => { try { localStorage.setItem(key, el.value); } catch (e) {} sendCfg(); }); };
 function sendCfg() {
   A.audioConfig(+$("src").value, +$("mic").value, +$("tb").value, +$("st").value, +$("rm").value, +$("cl").value, +$("ng").value, +$("cp").value); A.sensitivity(+$("sens").value); A.hold(+$("hold").value); A.textLang($("txl").value); A.textWords($("tw").value);
-  A.recLevel($("auto").checked ? -100 : +$("rl").value);
+  A.recLevel($("auto").checked ? -100 : +$("rl").value); A.quick(mode, $("dn").checked, $("va").checked);
   $("rl").disabled = $("auto").checked; $("rlv").textContent = $("auto").checked ? "auto" : (+$("rl").value > 0 ? "+" : "") + $("rl").value + " dB";
   $("vt").style.left = (20 - 1.8 * +$("sens").value) / 24 * 100 + "%";
 }
@@ -154,7 +154,9 @@ $("adv2").addEventListener("click", () => { $("set2").hidden = !$("set2").hidden
 $("va").addEventListener("change", () => { $("vadrow").hidden = !$("va").checked; });
 $("vadrow").hidden = !$("va").checked;
 sel("tw", "tw");
-if (A) sendCfg();
+for (const id of ["mode", "dn", "va"]) $(id).addEventListener("change", () => { if (A) sendCfg(); });
+if (A) { sendCfg(); $("wt").checked = A.watchOn(); }
+$("wt").addEventListener("change", () => A.watch($("wt").checked));
 let picking = null, open = null, confirmDel = null, renaming = null, reading = null, items = [], was = { rec: false, play: null }, paused = false;
 
 function row(r, st) {
